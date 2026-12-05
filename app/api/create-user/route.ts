@@ -1,63 +1,72 @@
-import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { getAdminClient, getCaller, requirePermission, errorResponse, HttpError, ID_RE } from '@/lib/supabase/admin'
+import { isSuperAdminRole } from '@/lib/permissions'
 
-const supabaseAdmin = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
+export const dynamic = 'force-dynamic'
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export async function POST(req: Request) {
-    try {
-        const body = await req.json()
+  try {
+    const caller = await getCaller(req)
+    requirePermission(caller, 'users', 'manage')
 
-        const { email, password, name, role, phone } = body
+    const body = await req.json()
+    const email = String(body.email || '').trim().toLowerCase()
+    const password = String(body.password || '')
+    const name = String(body.name || '').trim()
+    const phone = String(body.phone || '').trim() || null
+    const role = String(body.role || 'administrator')
 
-        // 🔥 BU QISIMNI QO‘SH
-        const token = req.headers.get('authorization')?.replace('Bearer ', '')
+    if (!name) throw new HttpError(400, 'Ism kiritilmagan')
+    if (!EMAIL_RE.test(email)) throw new HttpError(400, 'Email noto‘g‘ri')
+    if (password.length < 6) throw new HttpError(400, 'Parol kamida 6 ta belgidan iborat bo‘lsin')
 
-        if (!token) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-        }
-
-        const { data: userData } = await supabaseAdmin.auth.getUser(token)
-
-        const currentUserId = userData.user?.id
-
-        const { data: profile } = await supabaseAdmin
-            .from('profiles')
-            .select('role')
-            .eq('id', currentUserId)
-            .single()
-
-        // 🔥 DIRECTOR VA CTO GA RUXSAT
-        if (!profile || !['director', 'cto'].includes(profile.role)) {
-            return NextResponse.json({ error: 'Access denied' }, { status: 403 })
-        }
-
-        // 🔐 USER CREATE
-        const { data, error } = await supabaseAdmin.auth.admin.createUser({
-            email,
-            password,
-            email_confirm: true,
-        })
-
-        if (error) {
-            return NextResponse.json({ error: error.message }, { status: 400 })
-        }
-
-        const userId = data.user.id
-
-        // 👤 PROFILE CREATE
-        await supabaseAdmin.from('profiles').insert({
-            id: userId,
-            email,
-            name,
-            role,
-            phone,
-        })
-
-        return NextResponse.json({ success: true })
-    } catch (err: any) {
-        return NextResponse.json({ error: err.message }, { status: 500 })
+    // Faqat director/cto boshqa director/cto yarata oladi
+    if (isSuperAdminRole(role) && !caller.isSuperAdmin) {
+      throw new HttpError(403, 'Direktor yoki CTO rolini faqat Direktor/CTO bera oladi')
     }
+
+    const admin = getAdminClient()
+
+    // Rol mavjudligini tekshirish (roles jadvali bo'lsa)
+    const { data: roleRow, error: roleErr } = await admin.from('roles').select('key').eq('key', role).maybeSingle()
+    if (!roleErr && !roleRow) throw new HttpError(400, 'Bunday rol mavjud emas')
+
+    // Filial: super admin tanlaydi, qolganlar — faqat o'z filiali
+    let branchId: string | null = caller.isSuperAdmin ? (body.branch_id || null) : caller.branchId
+    if (branchId && !ID_RE.test(String(branchId))) throw new HttpError(400, 'Filial noto‘g‘ri')
+    if (!branchId) {
+      const { data: main } = await admin.from('branches').select('id').eq('is_main', true).maybeSingle()
+      branchId = main?.id ?? null
+    }
+
+    const { data, error } = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { name, phone, role, ...(branchId ? { branch_id: branchId } : {}) },
+    })
+    if (error) throw new HttpError(400, error.message)
+
+    const userId = data.user.id
+    const profile: Record<string, unknown> = { id: userId, email, name, role, phone }
+    if (branchId) profile.branch_id = branchId
+
+    // Trigger profilni yaratgan bo'lishi mumkin — upsert
+    let { error: pErr } = await admin.from('profiles').upsert(profile, { onConflict: 'id' })
+    if (pErr && /branch_id/.test(pErr.message)) {
+      // migratsiya hali ishga tushmagan
+      delete profile.branch_id
+      ;({ error: pErr } = await admin.from('profiles').upsert(profile, { onConflict: 'id' }))
+    }
+    if (pErr) {
+      await admin.auth.admin.deleteUser(userId)
+      throw new HttpError(400, pErr.message)
+    }
+
+    return NextResponse.json({ success: true, id: userId })
+  } catch (e) {
+    return errorResponse(e)
+  }
 }

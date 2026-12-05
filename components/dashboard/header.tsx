@@ -21,6 +21,9 @@ import {
   User,
 } from 'lucide-react'
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
+import { useAccess, useAccessStore } from '@/lib/access-store'
+import { BranchSwitcher } from '@/components/access/branch-switcher'
 
 interface HeaderProps {
   onMenuClick: () => void
@@ -32,6 +35,7 @@ export function Header({ onMenuClick }: HeaderProps) {
   const { profile, loading } = useUserProfile()
   const [darkMode, setDarkMode] = useState(false)
   const [language, setLanguage] = useState('uz')
+  const { roleLabel } = useAccess()
 
   useEffect(() => {
     const isDark = document.documentElement.classList.contains('dark')
@@ -41,6 +45,7 @@ export function Header({ onMenuClick }: HeaderProps) {
   const handleLogout = async () => {
     try {
       await supabase.auth.signOut()
+      useAccessStore.getState().reset()
       router.push('/auth/login')
     } catch (err) {
       console.error('[v0] Logout error:', err)
@@ -56,18 +61,7 @@ export function Header({ onMenuClick }: HeaderProps) {
     setDarkMode(!darkMode)
   }
 
-  const getRoleName = (role?: string) => {
-    if (!role) return ''
-    const roles: Record<string, string> = {
-      director: 'Director',
-      cto: 'CTO',
-      academic_manager: 'Akademik Menejer',
-      marketing_manager: 'Marketing Menejer',
-      administrator: 'Administrator',
-      teacher: 'O\'qituvchi',
-    }
-    return roles[role] || role
-  }
+  const getRoleName = (role?: string) => roleLabel(role)
 
   if (loading) {
     return (
@@ -104,12 +98,15 @@ export function Header({ onMenuClick }: HeaderProps) {
 
       {/* Right side */}
       <div className="flex items-center gap-2">
+        {/* Filial tanlash (Director / CTO) */}
+        <BranchSwitcher />
+
         {/* Language toggle */}
         <Button
           variant="ghost"
           size="icon"
           onClick={() => setLanguage(language === 'uz' ? 'en' : 'uz')}
-          className="rounded-xl"
+          className="rounded-xl hidden sm:inline-flex"
         >
           <Globe className="w-5 h-5" />
         </Button>
@@ -162,9 +159,11 @@ export function Header({ onMenuClick }: HeaderProps) {
               <p className="text-sm text-muted-foreground">{profile?.email}</p>
             </div>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="rounded-xl cursor-pointer">
-              <User className="w-4 h-4 mr-2" />
-              Profil
+            <DropdownMenuItem asChild className="rounded-xl cursor-pointer">
+              <Link href="/dashboard/profile">
+                <User className="w-4 h-4 mr-2" />
+                Profil
+              </Link>
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={handleLogout}

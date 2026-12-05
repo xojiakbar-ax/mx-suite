@@ -2,8 +2,13 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Language } from './translations'
 import { createClient } from '@/lib/supabase/client'
+import { getActiveBranchFilter } from '@/lib/access-store'
 
-export type UserRole = 'director' | 'cto' | 'academic_director' | 'academic_manager' | 'marketing_manager' | 'administrator'
+/** Toshkent vaqti bo'yicha bugungi sana (YYYY-MM-DD) */
+const tashkentToday = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date())
+
+export type UserRole = 'director' | 'cto' | 'academic_director' | 'academic_manager' | 'marketing_manager' | 'administrator' | 'teacher' | (string & {})
 
 export interface User {
   id: string
@@ -323,9 +328,12 @@ export const useStore = create<AppState>()(
       fetchEmployees: async () => {
         const supabase = createClient()
 
-        const { data } = await supabase
-          .from('profiles')
-          .select('*')
+        // 🏢 faqat tanlangan filial xodimlari (Director/CTO "Barcha filiallar" ni tanlasa — hammasi)
+        let query = supabase.from('profiles').select('*')
+        const branchId = getActiveBranchFilter()
+        if (branchId) query = query.eq('branch_id', branchId)
+
+        const { data } = await query
 
         set({ employees: data || [] })
       },
@@ -493,6 +501,17 @@ export const useStore = create<AppState>()(
           todayCheckIn: updatedCheckIn,
         })
 
+        // 🗄 bazaga ham yozamiz (davomat sahifasida ketish vaqti ko'rinadi)
+        fetch('/api/checkin', { method: 'PATCH' })
+          .then(async res => {
+            if (!res.ok) return
+            const row = await res.json()
+            if (row?.checkOutTime) {
+              set({ todayCheckIn: { ...get().todayCheckIn!, checkOutTime: row.checkOutTime } })
+            }
+          })
+          .catch(() => {})
+
         // 🔥 FAqat shu user uchun save
         if (typeof window !== 'undefined') {
           localStorage.setItem(
@@ -536,7 +555,7 @@ export const useStore = create<AppState>()(
         if (!user) return
 
         // 🔥 BUGUNGI SANA (TOSHKENT)
-        const today = new Date().toISOString().split('T')[0]
+        const today = tashkentToday()
 
         const { data, error } = await supabase
           .from('check_ins')
@@ -571,32 +590,33 @@ export const useStore = create<AppState>()(
         })
       },
       fetchCheckIns: async () => {
-        const supabase = createClient()
+        // 🔐 server ruxsat va filial bo'yicha filtrlaydi (rasmlarsiz — tez ishlaydi)
+        try {
+          const branchId = getActiveBranchFilter()
+          const res = await fetch(`/api/checkin${branchId ? `?branch=${branchId}` : ''}`)
+          if (!res.ok) return
+          const data = await res.json()
+          if (!Array.isArray(data)) return
 
-        const { data } = await supabase
-          .from('check_ins')
-          .select('*')
-          .order('check_in_time', { ascending: false })
-        console.log("CHECKINS:", data)
-        if (!data) return
+          const mapped: any = {}
+          data.forEach((item: any) => {
+            mapped[item.id] = {
+              userId: item.userId,
+              userName: item.userName || 'No name',
+              date: item.date,
+              checkInTime: item.checkInTime,
+              checkOutTime: item.checkOutTime,
+              isLate: item.isLate,
+              penalty: item.penalty || 0,
+              checkInImage: item.checkInImage || '',
+              caption: item.caption,
+            }
+          })
 
-        const mapped: any = {}
-
-        data.forEach((item: any) => {
-          mapped[item.id] = {
-            userId: item.user_id,
-            userName: item.user_name || 'No name',
-            date: item.check_in_date,
-            checkInTime: item.check_in_time,
-            checkOutTime: item.check_out_time,
-            isLate: item.is_late,
-            penalty: item.penalty || 0,
-            checkInImage: item.check_in_image,
-            caption: item.caption,
-          }
-        })
-
-        set({ allCheckIns: mapped })
+          set({ allCheckIns: mapped })
+        } catch (e) {
+          console.error('fetchCheckIns error', e)
+        }
       },
       // Tasks
       tasks: [],

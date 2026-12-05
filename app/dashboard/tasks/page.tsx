@@ -1,6 +1,7 @@
 'use client'
 
 import { useStore } from '@/lib/store'
+import { getActiveBranchFilter, useAccessStore } from '@/lib/access-store'
 import {
   Card, CardContent
 } from '@/components/ui/card'
@@ -42,6 +43,7 @@ export default function TasksPage() {
 
   // ================= ROLE =================
   const isBoss = ['director', 'cto'].includes(user?.role || '')
+  const activeBranchId = useAccessStore(s => s.activeBranchId)
   type Employee = {
     id: string
     name?: string
@@ -51,9 +53,11 @@ export default function TasksPage() {
 
   const [employees, setEmployees] = useState<Employee[]>([])
   const fetchEmployees = async () => {
-    const { data } = await supabase
-      .from('profiles')
-      .select('*')
+    // 🏢 faqat tanlangan filial xodimlari
+    let query = supabase.from('profiles').select('*')
+    const branchId = getActiveBranchFilter()
+    if (branchId) query = query.eq('branch_id', branchId)
+    const { data } = await query
 
     setEmployees(data || [])
   }
@@ -70,7 +74,7 @@ export default function TasksPage() {
       fetchEmployees()
     }
 
-  }, [user?.role])
+  }, [user?.role, activeBranchId])
   useEffect(() => {
     if (
       (user?.role === 'director' || user?.role === 'cto') &&

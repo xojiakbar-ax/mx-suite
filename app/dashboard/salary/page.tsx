@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { AlertTriangle } from 'lucide-react'
+import { getActiveBranchFilter, useAccessStore } from '@/lib/access-store'
 
 const supabase = createClient()
 
@@ -69,6 +70,10 @@ export default function SalaryPage() {
 
     if (!(me.role === 'director' || me.role === 'cto')) {
       query = query.eq('profile_id', user.id)
+    } else {
+      // 🏢 tanlangan filial xodimlari
+      const branchId = getActiveBranchFilter()
+      if (branchId) query = query.eq('branch_id', branchId)
     }
 
     const { data } = await query
@@ -88,9 +93,10 @@ export default function SalaryPage() {
     setLoading(false)
   }
 
+  const activeBranchId = useAccessStore(s => s.activeBranchId)
   useEffect(() => {
     load()
-  }, [])
+  }, [activeBranchId])
 
   if (loading) return <div className="p-6">Loading...</div>
 
@@ -502,6 +508,7 @@ export default function SalaryPage() {
                     name: form.name,
                     role: form.role,
                     profile_id: user.id, // 🔥 SHU MUHIM
+                    ...(getActiveBranchFilter() ? { branch_id: getActiveBranchFilter() } : {}),
                     student_count: 0,
                     bonuses: 0,
                     penalties: 0

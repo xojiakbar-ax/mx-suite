@@ -173,8 +173,6 @@ export default function SignUpPage() {
                 className="w-full mt-2 px-3 py-2 border border-input rounded-lg bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 <option value="administrator">Administrator</option>
-                <option value="director">Director</option>
-                <option value="cto">CTO</option>
                 <option value="academic_manager">Akademik Menejer</option>
                 <option value="teacher">O&apos;qituvchi</option>
               </select>

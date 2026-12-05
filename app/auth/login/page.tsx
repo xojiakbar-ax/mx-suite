@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useStore } from '@/lib/store'
+import { useAccessStore } from '@/lib/access-store'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
@@ -29,6 +30,9 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
+      // 🧹 eski sessiya qoldig'ini tozalash (Invalid Refresh Token xatosi chiqmasligi uchun)
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+
       // 🔐 LOGIN
       const { data, error: authError } = await supabase.auth.signInWithPassword({
         email,
@@ -64,6 +68,14 @@ export default function LoginPage() {
 
       // 🔥 1. eski userni tozalaymiz
       logout()
+      useAccessStore.getState().reset()
+
+      if (profile.is_active === false) {
+        await supabase.auth.signOut()
+        setError('Akkauntingiz bloklangan. Admin bilan bog‘laning.')
+        setLoading(false)
+        return
+      }
 
       // 🔥 2. yangi user qo‘yamiz
       setUser({

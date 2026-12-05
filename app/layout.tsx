@@ -5,6 +5,7 @@ import './globals.css'
 
 // 🔥 QO‘SHILADI
 import { CheckInInitializer } from '@/components/dashboard/checkin-initialize'
+import { Toaster } from 'sonner'
 
 const inter = Inter({
   subsets: ["latin", "cyrillic"],
@@ -55,6 +56,7 @@ export default function RootLayout({
 
         {children}
 
+        <Toaster richColors position="top-right" closeButton />
         <Analytics />
       </body>
     </html>
