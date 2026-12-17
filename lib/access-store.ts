@@ -3,6 +3,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { createClient } from '@/lib/supabase/client'
+import { tx } from '@/lib/i18n-core'
 import {
   isSuperAdminRole,
   resolvePermissions,
@@ -61,6 +62,14 @@ interface AccessState {
   reset: () => void
 }
 
+/** created_at ustuni bo'lmagan eski bazalarda ham ishlashi uchun: avval tartib bilan, xato bo'lsa tartibsiz */
+async function selectOrdered(table: 'roles' | 'branches') {
+  const supabase = createClient()
+  const res = await supabase.from(table).select('*').order('created_at', { ascending: true })
+  if (!res.error) return res
+  return supabase.from(table).select('*')
+}
+
 let inflight: Promise<void> | null = null
 
 /** Filial ID lari har doim string (bazada uuid yoki son bo'lishi mumkin) */
@@ -98,8 +107,8 @@ export const useAccessStore = create<AccessState>()(
 
             const [{ data: profile }, rolesRes, branchesRes] = await Promise.all([
               supabase.from('profiles').select('*').eq('id', authUser.id).maybeSingle(),
-              supabase.from('roles').select('*').order('created_at', { ascending: true }),
-              supabase.from('branches').select('*').order('created_at', { ascending: true }),
+              selectOrdered('roles'),
+              selectOrdered('branches'),
             ])
 
             const role = String(profile?.role || 'administrator')
@@ -160,11 +169,7 @@ export const useAccessStore = create<AccessState>()(
       },
 
       reloadMeta: async () => {
-        const supabase = createClient()
-        const [rolesRes, branchesRes] = await Promise.all([
-          supabase.from('roles').select('*').order('created_at', { ascending: true }),
-          supabase.from('branches').select('*').order('created_at', { ascending: true }),
-        ])
+        const [rolesRes, branchesRes] = await Promise.all([selectOrdered('roles'), selectOrdered('branches')])
         set({
           ...(rolesRes.error ? {} : { roles: (rolesRes.data || []) as RoleRow[] }),
           ...(branchesRes.error ? {} : { branches: normBranches(branchesRes.data), branchesEnabled: true }),
@@ -202,11 +207,11 @@ export function useAccess() {
     can: (module: string, action: PermissionAction = 'view') => hasPermission(state.permissions, module, action),
     roleLabel: (key?: string | null) => {
       if (!key) return ''
-      return state.roles.find(r => r.key === key)?.name || DEFAULT_ROLE_LABELS[key] || key
+      return tx(state.roles.find(r => r.key === key)?.name || DEFAULT_ROLE_LABELS[key] || key)
     },
     branchName: (id?: string | null) => {
       if (!id) return '—'
-      return state.branches.find(b => b.id === String(id))?.name || '—'
+      return tx(state.branches.find(b => b.id === String(id))?.name || '—')
     },
     /** so'rovlarga qo'shiladigan filial filtri (null = filtr yo'q) */
     branchFilter: state.activeBranchId && state.activeBranchId !== 'all' ? String(state.activeBranchId) : null,

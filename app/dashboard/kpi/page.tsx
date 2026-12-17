@@ -24,8 +24,10 @@ import {
   RadialBar,
   Legend,
 } from 'recharts'
+import { tx, uiLocale, useLang } from '@/lib/i18n'
 
 export default function KPIPage() {
+  useLang()
   const t = useTranslations()
   const { employees, user } = useStore()
 
@@ -36,11 +38,11 @@ export default function KPIPage() {
 
   const getRoleName = (role: string) => {
     const roles: Record<string, string> = {
-      director: t.director,
-      cto: t.cto,
-      academic_manager: t.academicManager,
-      marketing_manager: t.marketingManager,
-      administrator: t.administrator,
+      director: t("director"),
+      cto: t("cto"),
+      academic_manager: t("academicManager"),
+      marketing_manager: t("marketingManager"),
+      administrator: t("administrator"),
     }
     return roles[role] || role
   }
@@ -77,8 +79,8 @@ export default function KPIPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">{t.kpi}</h1>
-          <p className="text-muted-foreground">Sizning samaradorlik ko&apos;rsatkichlaringiz</p>
+          <h1 className="text-2xl font-bold text-foreground">{t("kpi")}</h1>
+          <p className="text-muted-foreground">{tx("Sizning samaradorlik ko'rsatkichlaringiz")}</p>
         </div>
 
         {/* Personal KPI Cards */}
@@ -86,7 +88,7 @@ export default function KPIPage() {
           <Card className="rounded-2xl border">
             <CardContent className="p-6">
               <div className="flex items-center justify-between mb-4">
-                <span className="text-muted-foreground">{t.dailyKpi}</span>
+                <span className="text-muted-foreground">{t("dailyKpi")}</span>
                 {currentEmployee.kpiDaily >= 80 ? (
                   <TrendingUp className="w-5 h-5 text-success" />
                 ) : (
@@ -103,7 +105,7 @@ export default function KPIPage() {
           <Card className="rounded-2xl border">
             <CardContent className="p-6">
               <div className="flex items-center justify-between mb-4">
-                <span className="text-muted-foreground">{t.weeklyKpi}</span>
+                <span className="text-muted-foreground">{t("weeklyKpi")}</span>
                 {currentEmployee.kpiWeekly >= 80 ? (
                   <TrendingUp className="w-5 h-5 text-success" />
                 ) : (
@@ -120,7 +122,7 @@ export default function KPIPage() {
           <Card className="rounded-2xl border">
             <CardContent className="p-6">
               <div className="flex items-center justify-between mb-4">
-                <span className="text-muted-foreground">{t.monthlyKpi}</span>
+                <span className="text-muted-foreground">{t("monthlyKpi")}</span>
                 {currentEmployee.kpiMonthly >= 80 ? (
                   <TrendingUp className="w-5 h-5 text-success" />
                 ) : (
@@ -138,7 +140,7 @@ export default function KPIPage() {
         {/* KPI Details */}
         <Card className="rounded-2xl border">
           <CardHeader>
-            <CardTitle>KPI tafsilotlari</CardTitle>
+            <CardTitle>{tx("KPI tafsilotlari")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
@@ -147,7 +149,7 @@ export default function KPIPage() {
                   <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
                     <Target className="w-5 h-5 text-primary" />
                   </div>
-                  <span className="font-medium text-foreground">Vazifalar bajarilishi</span>
+                  <span className="font-medium text-foreground">{tx("Vazifalar bajarilishi")}</span>
                 </div>
                 <Badge className={getKpiBadgeColor(currentEmployee.kpiDaily)}>
                   {currentEmployee.kpiDaily}%
@@ -158,7 +160,7 @@ export default function KPIPage() {
                   <div className="w-10 h-10 bg-accent/10 rounded-lg flex items-center justify-center">
                     <Award className="w-5 h-5 text-accent" />
                   </div>
-                  <span className="font-medium text-foreground">{"O'z vaqtida kelish"}</span>
+                  <span className="font-medium text-foreground">{tx("O'z vaqtida kelish")}</span>
                 </div>
                 <Badge className="bg-success/10 text-success border-success/20">95%</Badge>
               </div>
@@ -167,7 +169,7 @@ export default function KPIPage() {
                   <div className="w-10 h-10 bg-success/10 rounded-lg flex items-center justify-center">
                     <TrendingUp className="w-5 h-5 text-success" />
                   </div>
-                  <span className="font-medium text-foreground">Umumiy samaradorlik</span>
+                  <span className="font-medium text-foreground">{tx("Umumiy samaradorlik")}</span>
                 </div>
                 <Badge className={getKpiBadgeColor(currentEmployee.kpiMonthly)}>
                   {currentEmployee.kpiMonthly}%
@@ -185,8 +187,8 @@ export default function KPIPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-foreground">{t.kpi}</h1>
-        <p className="text-muted-foreground">Barcha xodimlarning samaradorlik ko&apos;rsatkichlari</p>
+        <h1 className="text-2xl font-bold text-foreground">{t("kpi")}</h1>
+        <p className="text-muted-foreground">{tx("Barcha xodimlarning samaradorlik ko'rsatkichlari")}</p>
       </div>
 
       {/* Summary Stats */}
@@ -199,7 +201,7 @@ export default function KPIPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">{averageKpi}%</p>
-                <p className="text-sm text-muted-foreground">{"O'rtacha KPI"}</p>
+                <p className="text-sm text-muted-foreground">{tx("O'rtacha KPI")}</p>
               </div>
             </div>
           </CardContent>
@@ -214,7 +216,7 @@ export default function KPIPage() {
                 <p className="text-2xl font-bold text-foreground">
                   {employees.filter(e => e.kpiMonthly >= 90).length}
                 </p>
-                <p className="text-sm text-muted-foreground">{"A'lo darajada"}</p>
+                <p className="text-sm text-muted-foreground">{tx("A'lo darajada")}</p>
               </div>
             </div>
           </CardContent>
@@ -229,7 +231,7 @@ export default function KPIPage() {
                 <p className="text-2xl font-bold text-foreground">
                   {employees.filter(e => e.kpiMonthly >= 70 && e.kpiMonthly < 90).length}
                 </p>
-                <p className="text-sm text-muted-foreground">Yaxshi</p>
+                <p className="text-sm text-muted-foreground">{tx("Yaxshi")}</p>
               </div>
             </div>
           </CardContent>
@@ -244,7 +246,7 @@ export default function KPIPage() {
                 <p className="text-2xl font-bold text-foreground">
                   {employees.filter(e => e.kpiMonthly < 70).length}
                 </p>
-                <p className="text-sm text-muted-foreground">Diqqat talab</p>
+                <p className="text-sm text-muted-foreground">{tx("Diqqat talab")}</p>
               </div>
             </div>
           </CardContent>
@@ -256,7 +258,7 @@ export default function KPIPage() {
         {/* Bar Chart */}
         <Card className="rounded-2xl border">
           <CardHeader>
-            <CardTitle>Xodimlar KPI taqqoslash</CardTitle>
+            <CardTitle>{tx("Xodimlar KPI taqqoslash")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-72">
@@ -284,7 +286,7 @@ export default function KPIPage() {
         {/* Radial Chart */}
         <Card className="rounded-2xl border">
           <CardHeader>
-            <CardTitle>Oylik KPI</CardTitle>
+            <CardTitle>{tx("Oylik KPI")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-72">
@@ -328,7 +330,7 @@ export default function KPIPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Users className="w-5 h-5 text-primary" />
-            Xodimlar samaradorligi
+            {tx("Xodimlar samaradorligi")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -352,17 +354,17 @@ export default function KPIPage() {
               </div>
               <div className="grid grid-cols-3 gap-4">
                 <div>
-                  <p className="text-xs text-muted-foreground mb-1">{t.dailyKpi}</p>
+                  <p className="text-xs text-muted-foreground mb-1">{t("dailyKpi")}</p>
                   <Progress value={employee.kpiDaily} className="h-2" />
                   <p className="text-xs text-foreground mt-1">{employee.kpiDaily}%</p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground mb-1">{t.weeklyKpi}</p>
+                  <p className="text-xs text-muted-foreground mb-1">{t("weeklyKpi")}</p>
                   <Progress value={employee.kpiWeekly} className="h-2" />
                   <p className="text-xs text-foreground mt-1">{employee.kpiWeekly}%</p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground mb-1">{t.monthlyKpi}</p>
+                  <p className="text-xs text-muted-foreground mb-1">{t("monthlyKpi")}</p>
                   <Progress value={employee.kpiMonthly} className="h-2" />
                   <p className="text-xs text-foreground mt-1">{employee.kpiMonthly}%</p>
                 </div>

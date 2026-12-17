@@ -7,6 +7,7 @@ import { buildNav, isNavActive } from '@/components/access/nav-items'
 import { cn } from '@/lib/utils'
 import { ChevronLeft, GraduationCap as Logo, Building2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/lib/i18n'
 
 interface SidebarProps {
   collapsed: boolean
@@ -16,10 +17,11 @@ interface SidebarProps {
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const pathname = usePathname()
   const { can, loaded, profile, branchName, isSuperAdmin, activeBranchId } = useAccess()
+  const { t } = useT()
 
   const items = loaded && profile ? buildNav(m => can(m)) : []
   const currentBranch = isSuperAdmin
-    ? activeBranchId === 'all' ? 'Barcha filiallar' : branchName(activeBranchId)
+    ? activeBranchId === 'all' ? t('branch.all') : branchName(activeBranchId)
     : branchName(profile?.branch_id)
 
   return (
@@ -71,7 +73,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
             <Link
               key={item.href}
               href={item.href}
-              title={collapsed ? item.label : undefined}
+              title={collapsed ? t(`nav.${item.key}`) : undefined}
               className={cn(
                 'flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all',
                 isActive
@@ -81,7 +83,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
               )}
             >
               <item.icon className="w-5 h-5 flex-shrink-0" />
-              {!collapsed && <span className="text-sm font-medium">{item.label}</span>}
+              {!collapsed && <span className="text-sm font-medium">{t(`nav.${item.key}`)}</span>}
             </Link>
           )
         })}

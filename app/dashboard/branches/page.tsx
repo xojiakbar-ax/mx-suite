@@ -24,6 +24,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { tx, uiLocale, useLang } from '@/lib/i18n'
 
 interface BranchWithStats {
   id: string
@@ -40,6 +41,7 @@ interface BranchWithStats {
 const emptyForm = { id: '', name: '', address: '', phone: '', work_start_time: '08:00', late_grace_minutes: '0' }
 
 export default function BranchesPage() {
+  useLang()
   const { isSuperAdmin, reloadMeta, setActiveBranch } = useAccess()
   const [branches, setBranches] = useState<BranchWithStats[]>([])
   const [loading, setLoading] = useState(true)
@@ -65,7 +67,7 @@ export default function BranchesPage() {
     if (isSuperAdmin) load()
   }, [isSuperAdmin, load])
 
-  if (!isSuperAdmin) return <AccessDenied message="Filiallarni faqat Direktor va CTO boshqaradi." />
+  if (!isSuperAdmin) return <AccessDenied message={tx("Filiallarni faqat Direktor va CTO boshqaradi.")} />
 
   const openCreate = () => {
     setForm(emptyForm)
@@ -85,7 +87,7 @@ export default function BranchesPage() {
   }
 
   const save = async () => {
-    if (!form.name.trim()) return toast.error('Filial nomini kiriting')
+    if (!form.name.trim()) return toast.error(tx("Filial nomini kiriting"))
     setSaving(true)
     try {
       const body = {
@@ -97,7 +99,7 @@ export default function BranchesPage() {
         late_grace_minutes: Number(form.late_grace_minutes || 0),
       }
       await api('/api/branches', { method: form.id ? 'PATCH' : 'POST', body })
-      toast.success(form.id ? 'Filial yangilandi' : 'Yangi filial qo‘shildi')
+      toast.success(form.id ? tx("Filial yangilandi") : tx("Yangi filial qo‘shildi"))
       setDialogOpen(false)
       await Promise.all([load(), reloadMeta()])
     } catch (e: any) {
@@ -121,7 +123,7 @@ export default function BranchesPage() {
     if (!toDelete) return
     try {
       await api(`/api/branches?id=${toDelete.id}`, { method: 'DELETE' })
-      toast.success('Filial o‘chirildi')
+      toast.success(tx("Filial o‘chirildi"))
       setToDelete(null)
       await Promise.all([load(), reloadMeta()])
     } catch (e: any) {
@@ -143,20 +145,20 @@ export default function BranchesPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Filiallar</h1>
+          <h1 className="text-2xl font-bold">{tx("Filiallar")}</h1>
           <p className="text-sm text-muted-foreground">
-            Har bir filialning xodimlari, davomati va sotuvlari alohida yuritiladi
+            {tx("Har bir filialning xodimlari, davomati va sotuvlari alohida yuritiladi")}
           </p>
         </div>
         <Button onClick={openCreate} className="rounded-xl">
-          <Plus className="mr-2 h-4 w-4" /> Yangi filial
+          <Plus className="mr-2 h-4 w-4" /> {tx("Yangi filial")}
         </Button>
       </div>
 
       {error && (
         <Card className="border-destructive/40 bg-destructive/5">
           <CardContent className="p-4 text-sm text-destructive">
-            {error}. Supabase’da <code>scripts/006_branches_roles_permissions.sql</code> migratsiyasi ishga tushirilganini tekshiring.
+            {error}. Supabase’da <code>scripts/006_branches_roles_permissions.sql</code> {tx("migratsiyasi ishga tushirilganini tekshiring.")}
           </CardContent>
         </Card>
       )}
@@ -164,10 +166,10 @@ export default function BranchesPage() {
       {/* Umumiy statistika */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[
-          { label: 'Filiallar', value: branches.length, icon: Building2, color: 'text-primary bg-primary/10' },
-          { label: 'Jami xodimlar', value: totals.employees, icon: Users, color: 'text-blue-600 bg-blue-500/10' },
-          { label: 'Bugun keldi', value: totals.present, icon: UserCheck, color: 'text-green-600 bg-green-500/10' },
-          { label: 'Bugun kech qoldi', value: totals.late, icon: AlarmClock, color: 'text-orange-600 bg-orange-500/10' },
+          { label: tx("Filiallar"), value: branches.length, icon: Building2, color: 'text-primary bg-primary/10' },
+          { label: tx("Jami xodimlar"), value: totals.employees, icon: Users, color: 'text-blue-600 bg-blue-500/10' },
+          { label: tx("Bugun keldi"), value: totals.present, icon: UserCheck, color: 'text-green-600 bg-green-500/10' },
+          { label: tx("Bugun kech qoldi"), value: totals.late, icon: AlarmClock, color: 'text-orange-600 bg-orange-500/10' },
         ].map(s => (
           <Card key={s.label} className="rounded-2xl">
             <CardContent className="flex items-center gap-4 p-5">
@@ -202,16 +204,16 @@ export default function BranchesPage() {
                       <div className="mt-1 flex flex-wrap gap-1">
                         {b.is_main && (
                           <Badge variant="secondary" className="gap-1">
-                            <Star className="h-3 w-3" /> Asosiy
+                            <Star className="h-3 w-3" /> {tx("Asosiy")}
                           </Badge>
                         )}
                         <Badge variant={b.is_active ? 'outline' : 'destructive'}>
-                          {b.is_active ? 'Faol' : 'Nofaol'}
+                          {b.is_active ? tx("Faol") : tx("Nofaol")}
                         </Badge>
                       </div>
                     </div>
                   </div>
-                  <Switch checked={b.is_active} onCheckedChange={() => toggleActive(b)} title="Faol / nofaol" />
+                  <Switch checked={b.is_active} onCheckedChange={() => toggleActive(b)} title={tx("Faol / nofaol")} />
                 </div>
 
                 <div className="space-y-1.5 text-sm text-muted-foreground">
@@ -222,29 +224,29 @@ export default function BranchesPage() {
                     <p className="flex items-center gap-2"><Phone className="h-4 w-4" /> {b.phone}</p>
                   )}
                   <p className="flex items-center gap-2">
-                    <Clock className="h-4 w-4" /> Ish boshlanishi: {(b.work_start_time || '08:00').slice(0, 5)}
-                    {b.late_grace_minutes ? ` (+${b.late_grace_minutes} daq.)` : ''}
+                    <Clock className="h-4 w-4" /> {tx("Ish boshlanishi:")} {(b.work_start_time || '08:00').slice(0, 5)}
+                    {b.late_grace_minutes ? ' ' + tx("(+{v0} daq.)", { v0: b.late_grace_minutes }) : ''}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted/50 p-3 text-center">
                   <div>
                     <p className="text-lg font-bold">{b.stats.employees}</p>
-                    <p className="text-xs text-muted-foreground">Xodim</p>
+                    <p className="text-xs text-muted-foreground">{tx("Xodim")}</p>
                   </div>
                   <div>
                     <p className="text-lg font-bold text-green-600">{b.stats.presentToday}</p>
-                    <p className="text-xs text-muted-foreground">Keldi</p>
+                    <p className="text-xs text-muted-foreground">{tx("Keldi")}</p>
                   </div>
                   <div>
                     <p className="text-lg font-bold text-orange-600">{b.stats.lateToday}</p>
-                    <p className="text-xs text-muted-foreground">Kech</p>
+                    <p className="text-xs text-muted-foreground">{tx("Kech")}</p>
                   </div>
                 </div>
 
                 <div className="flex gap-2">
                   <Button variant="outline" size="sm" className="flex-1 rounded-xl" onClick={() => setActiveBranch(b.id)}>
-                    Tanlash
+                    {tx("Tanlash")}
                   </Button>
                   <Button variant="outline" size="sm" className="rounded-xl" onClick={() => openEdit(b)}>
                     <Pencil className="h-4 w-4" />
@@ -269,32 +271,32 @@ export default function BranchesPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{form.id ? 'Filialni tahrirlash' : 'Yangi filial'}</DialogTitle>
+            <DialogTitle>{form.id ? tx("Filialni tahrirlash") : tx("Yangi filial")}</DialogTitle>
             <DialogDescription>
-              Ish boshlanish vaqtidan keyin kelgan xodim “kech qoldi” deb belgilanadi.
+              {tx("Ish boshlanish vaqtidan keyin kelgan xodim “kech qoldi” deb belgilanadi.")}
             </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-4">
             <div className="space-y-1.5">
-              <Label>Filial nomi *</Label>
-              <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Chilonzor filiali" />
+              <Label>{tx("Filial nomi *")}</Label>
+              <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder={tx("Chilonzor filiali")} />
             </div>
             <div className="space-y-1.5">
-              <Label>Manzil</Label>
-              <Input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder="Toshkent, Chilonzor 9-kvartal" />
+              <Label>{tx("Manzil")}</Label>
+              <Input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} placeholder={tx("Toshkent, Chilonzor 9-kvartal")} />
             </div>
             <div className="space-y-1.5">
-              <Label>Telefon</Label>
+              <Label>{tx("Telefon")}</Label>
               <Input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="+998 90 123 45 67" />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label>Ish boshlanishi</Label>
+                <Label>{tx("Ish boshlanishi")}</Label>
                 <Input type="time" value={form.work_start_time} onChange={e => setForm({ ...form, work_start_time: e.target.value })} />
               </div>
               <div className="space-y-1.5">
-                <Label>Kechikish muhlati (daq.)</Label>
+                <Label>{tx("Kechikish muhlati (daq.)")}</Label>
                 <Input
                   type="number"
                   min={0}
@@ -307,8 +309,8 @@ export default function BranchesPage() {
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>Bekor qilish</Button>
-            <Button onClick={save} disabled={saving}>{saving ? 'Saqlanmoqda...' : 'Saqlash'}</Button>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>{tx("Bekor qilish")}</Button>
+            <Button onClick={save} disabled={saving}>{saving ? tx("Saqlanmoqda...") : tx("Saqlash")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -316,15 +318,15 @@ export default function BranchesPage() {
       <AlertDialog open={!!toDelete} onOpenChange={o => !o && setToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>“{toDelete?.name}” filialini o‘chirasizmi?</AlertDialogTitle>
+            <AlertDialogTitle>“{toDelete?.name}{tx("” filialini o‘chirasizmi?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Filialda xodim bo‘lsa o‘chirilmaydi. Xodimlarni saqlab qolish uchun filialni “nofaol” qilish tavsiya etiladi.
+              {tx("Filialda xodim bo‘lsa o‘chirilmaydi. Xodimlarni saqlab qolish uchun filialni “nofaol” qilish tavsiya etiladi.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Bekor qilish</AlertDialogCancel>
+            <AlertDialogCancel>{tx("Bekor qilish")}</AlertDialogCancel>
             <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-white hover:bg-destructive/90">
-              O‘chirish
+              {tx("O‘chirish")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -3,6 +3,10 @@ import { persist } from 'zustand/middleware'
 import type { Language } from './translations'
 import { createClient } from '@/lib/supabase/client'
 import { getActiveBranchFilter } from '@/lib/access-store'
+import { tx } from '@/lib/i18n-core'
+
+/** check-in so'rovi ketayotganini belgilaydi (ikki marta yuborilmasin) */
+let checkInInFlight = false
 
 /** Toshkent vaqti bo'yicha bugungi sana (YYYY-MM-DD) */
 const tashkentToday = () =>
@@ -140,6 +144,9 @@ interface AppState {
   setLanguage: (lang: Language) => void
   darkMode: boolean
   toggleDarkMode: () => void
+  /** 'system' — qurilma sozlamasiga qarab */
+  themeMode: 'light' | 'dark' | 'system'
+  setThemeMode: (mode: 'light' | 'dark' | 'system') => void
   notificationsEnabled: boolean
   toggleNotifications: () => void
   fetchEmployees: () => Promise<void>
@@ -248,6 +255,19 @@ export const useStore = create<AppState>()(
         return false
       },
       fetchTasks: async () => {
+        // server API: ruxsat, 3 oylik saqlash va jarimalarni hisobga oladi
+        try {
+          const res = await fetch('/api/tasks', { cache: 'no-store' })
+          if (res.ok) {
+            const json = await res.json()
+            if (Array.isArray(json?.tasks)) {
+              set({ tasks: json.tasks })
+              return
+            }
+          }
+        } catch {
+          // pastdagi zaxira yo'l
+        }
         const supabase = createClient()
 
         const { data } = await supabase
@@ -286,44 +306,8 @@ export const useStore = create<AppState>()(
         })
       },
       checkTaskNotifications: () => {
-        const { tasks, addNotification, notifications, user } = get()
-
-        const now = Date.now()
-
-        tasks.forEach(task => {
-          if (!task.deadline) return
-          if (task.status === 'completed') return
-
-          // 🔥 faqat o‘ziga tegishli task
-          if (task.assigned_to !== user?.id) return
-
-          const diff = new Date(task.deadline).getTime() - now
-
-          const exists = notifications.find(n =>
-            n.message.includes(task.title)
-          )
-          if (exists) return
-
-          // ⚠️ deadline yaqin
-          if (diff > 0 && diff < 1000 * 60 * 60 * 12) {
-            addNotification({
-              type: 'reminder',
-              title: '⚠️ Deadline yaqin',
-              message: `${task.title}`,
-              link: '/dashboard/tasks'
-            })
-          }
-
-          // ❌ kechikdi
-          if (diff <= 0) {
-            addNotification({
-              type: 'task',
-              title: '❌ Task kechikdi',
-              message: `${task.title}`,
-              link: '/dashboard/tasks'
-            })
-          }
-        })
+        // Muddat eslatmalari endi serverda yaratiladi (lib/task-reminders-server.ts) va
+        // "Bildirishnomalar"ga keladi — bu yerda brauzerda takroriy xabar yaratilmaydi.
       },
       fetchEmployees: async () => {
         const supabase = createClient()
@@ -396,7 +380,17 @@ export const useStore = create<AppState>()(
         if (typeof document !== 'undefined') {
           document.documentElement.classList.toggle('dark', newDarkMode)
         }
-        set({ darkMode: newDarkMode })
+        set({ darkMode: newDarkMode, themeMode: newDarkMode ? 'dark' : 'light' })
+      },
+      themeMode: 'light',
+      setThemeMode: (mode) => {
+        const dark =
+          mode === 'dark' ||
+          (mode === 'system' && typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches)
+        if (typeof document !== 'undefined') {
+          document.documentElement.classList.toggle('dark', !!dark)
+        }
+        set({ themeMode: mode, darkMode: !!dark })
       },
       notificationsEnabled: true,
       toggleNotifications: () => set({ notificationsEnabled: !get().notificationsEnabled }),
@@ -422,7 +416,9 @@ export const useStore = create<AppState>()(
       checkIn: async (image?: string, caption?: string) => {
         const state = get()
 
-
+        // ikki marta bosilsa yoki parallel chaqirilsa — faqat bitta so'rov ketadi
+        if (checkInInFlight) return
+        checkInInFlight = true
 
         try {
           const res = await fetch('/api/checkin', {
@@ -436,14 +432,36 @@ export const useStore = create<AppState>()(
 
           if (!res.ok) {
             const text = await res.text()
-            console.error("SERVER ERROR:", text)
+            let body: any = null
+            try { body = JSON.parse(text) } catch {}
 
-            if (text.includes('allaqachon')) {
-              alert("⚠️ Siz bugun check-in qilgansiz")
-            } else {
-              alert("Server xatolik")
+            // Bugun allaqachon check-in qilingan — xato emas: holatni serverdagi yozuvdan tiklaymiz
+            if (res.status === 409 || body?.already || text.includes('allaqachon') || /duplicate key|unique constraint/i.test(text)) {
+              const ex = body?.existing
+              if (ex) {
+                set({
+                  todayCheckIn: {
+                    userId: ex.userId || state.user?.id || '',
+                    userName: ex.userName || state.user?.name || '',
+                    date: ex.date,
+                    checkInTime: ex.checkInTime,
+                    checkOutTime: ex.checkOutTime ?? null,
+                    isLate: ex.isLate,
+                    penalty: ex.penalty || 0,
+                    checkInImage: ex.checkInImage || '',
+                    caption: ex.caption || '',
+                  },
+                  isCheckInLoaded: true,
+                })
+              } else {
+                await get().restoreCheckInState()
+              }
+              await get().fetchCheckIns()
+              return
             }
 
+            console.error("SERVER ERROR:", text)
+            alert(tx("Server xatolik") + (body?.error ? `: ${tx(body.error)}` : ''))
             return
           }
 
@@ -475,7 +493,9 @@ export const useStore = create<AppState>()(
 
         } catch (err) {
           console.error("FETCH ERROR:", err)
-          alert("Internet yoki API muammo")
+          alert(tx("Internet yoki API muammo"))
+        } finally {
+          checkInInFlight = false
         }
       },
 
@@ -557,11 +577,41 @@ export const useStore = create<AppState>()(
         // 🔥 BUGUNGI SANA (TOSHKENT)
         const today = tashkentToday()
 
+        // 1) server orqali (RLS ga bog'liq emas — eng ishonchli)
+        try {
+          const res = await fetch('/api/checkin?mine=today', { cache: 'no-store' })
+          if (res.ok) {
+            const body = await res.json()
+            const ci = body?.checkIn
+            set({
+              todayCheckIn: ci
+                ? {
+                    userId: ci.userId || user.id,
+                    userName: ci.userName || user.name,
+                    date: ci.date,
+                    checkInTime: ci.checkInTime,
+                    checkOutTime: ci.checkOutTime ?? null,
+                    isLate: ci.isLate,
+                    penalty: ci.penalty || 0,
+                    checkInImage: ci.checkInImage || '',
+                    caption: ci.caption || '',
+                  }
+                : null,
+              isCheckInLoaded: true,
+            })
+            return
+          }
+        } catch {
+          // tarmoq xatosi — pastdagi to'g'ridan-to'g'ri so'rovga o'tamiz
+        }
+
+        // 2) zaxira: to'g'ridan-to'g'ri Supabase
         const { data, error } = await supabase
           .from('check_ins')
           .select('*')
           .eq('user_id', user.id)
           .eq('check_in_date', today)
+          .limit(1)
           .maybeSingle()
 
         if (error || !data) {
@@ -946,6 +996,7 @@ export const useStore = create<AppState>()(
       partialize: (state) => ({
         language: state.language,
         darkMode: state.darkMode,
+        themeMode: state.themeMode,
         notificationsEnabled: state.notificationsEnabled,
         user: state.user,
         isAuthenticated: state.isAuthenticated,

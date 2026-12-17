@@ -1,0 +1,11 @@
+# Netlify sozlamasi — Next.js avtomatik aniqlanadi (Netlify Next.js runtime)
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
+  # Bu ikkalasi brauzer uchun ochiq kalitlar (bundle ichida bo'lishi shart) —
+  # Netlify "secrets scanning" ularni xato deb build'ni to'xtatmasin
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY"

@@ -20,6 +20,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
+import { tx, uiLocale, useLang } from '@/lib/i18n'
+import { WorkScheduleManager } from '@/components/attendance/work-schedule-manager'
 
 // ---------------------------------------------------------------------
 // Turlar
@@ -32,6 +34,11 @@ interface Employee {
   branch_id: string | null
   avatar_url?: string | null
   created_at?: string
+  work_start?: string
+  work_end?: string
+  schedule_source?: 'user' | 'branch' | 'default'
+  late_fine_enabled?: boolean
+  late_fine_percent?: number | null
 }
 interface Record_ {
   id: string
@@ -45,6 +52,10 @@ interface Record_ {
   late_minutes: number
   penalty: number
   caption?: string
+  scheduled_start?: string
+  scheduled_end?: string
+  early_leave_minutes?: number
+  fine?: { id: string; percent: number; status: 'active' | 'cancelled' } | null
 }
 interface Payload {
   from: string
@@ -89,14 +100,15 @@ const dateRange = (from: string, to: string) => {
 const startDate = (e: Employee) => (e.created_at ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date(e.created_at)) : '0000-00-00')
 
 const STATUS_META: Record<DayStatus, { label: string; cls: string; dot: string }> = {
-  present: { label: 'Vaqtida keldi', cls: 'bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20', dot: 'bg-green-500' },
-  late: { label: 'Kech qoldi', cls: 'bg-orange-500/10 text-orange-700 dark:text-orange-400 border-orange-500/20', dot: 'bg-orange-500' },
-  absent: { label: 'Kelmadi', cls: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20', dot: 'bg-red-500' },
-  off: { label: 'Dam olish', cls: 'bg-muted text-muted-foreground', dot: 'bg-muted-foreground/30' },
-  before: { label: 'Ishga kirmagan', cls: 'bg-muted text-muted-foreground', dot: 'bg-transparent border border-dashed border-muted-foreground/40' },
+  present: { get label() { return tx("Vaqtida keldi") }, cls: 'bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20', dot: 'bg-green-500' },
+  late: { get label() { return tx("Kech qoldi") }, cls: 'bg-orange-500/10 text-orange-700 dark:text-orange-400 border-orange-500/20', dot: 'bg-orange-500' },
+  absent: { get label() { return tx("Kelmadi") }, cls: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20', dot: 'bg-red-500' },
+  off: { get label() { return tx("Dam olish") }, cls: 'bg-muted text-muted-foreground', dot: 'bg-muted-foreground/30' },
+  before: { get label() { return tx("Ishga kirmagan") }, cls: 'bg-muted text-muted-foreground', dot: 'bg-transparent border border-dashed border-muted-foreground/40' },
 }
 
 export default function AttendancePage() {
+  useLang()
   const { branchFilter, branchName, roleLabel, isSuperAdmin } = useAccess()
 
   const [data, setData] = useState<Payload | null>(null)
@@ -263,10 +275,10 @@ export default function AttendancePage() {
   }
 
   const deleteRecord = async (rec: Record_) => {
-    if (!confirm('Bu check-in yozuvini o‘chirasizmi? Xodim shu kuni “kelmadi” bo‘lib qoladi.')) return
+    if (!confirm(tx("Bu check-in yozuvini o‘chirasizmi? Xodim shu kuni “kelmadi” bo‘lib qoladi."))) return
     try {
       await api(`/api/attendance?id=${rec.id}`, { method: 'DELETE' })
-      toast.success('Yozuv o‘chirildi')
+      toast.success(tx("Yozuv o‘chirildi"))
       load()
     } catch (e: any) {
       toast.error(e.message)
@@ -325,10 +337,10 @@ export default function AttendancePage() {
       {/* HEADER */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold">📊 Attendance</h1>
+          <h1 className="text-2xl font-bold">{tx("📊 Attendance")}</h1>
           <p className="text-sm text-muted-foreground flex items-center gap-1.5">
             <Building2 className="h-4 w-4" />
-            {branchFilter ? branchName(branchFilter) : isSuperAdmin ? 'Barcha filiallar' : '—'}
+            {branchFilter ? branchName(branchFilter) : isSuperAdmin ? tx("Barcha filiallar") : '—'}
             {data && <> · {fmtDate(data.from)} — {fmtDate(data.to)}</>}
           </p>
         </div>
@@ -336,14 +348,14 @@ export default function AttendancePage() {
           <Select value={rangeDays} onValueChange={setRangeDays}>
             <SelectTrigger className="w-40 rounded-xl"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="7">7 kun</SelectItem>
-              <SelectItem value="30">30 kun</SelectItem>
-              <SelectItem value="90">90 kun</SelectItem>
+              <SelectItem value="7">{tx("7 kun")}</SelectItem>
+              <SelectItem value="30">{tx("30 kun")}</SelectItem>
+              <SelectItem value="90">{tx("90 kun")}</SelectItem>
             </SelectContent>
           </Select>
           {anchor && (
             <Button variant="outline" className="rounded-xl" onClick={() => { setAnchor(''); setSelectedDate('') }}>
-              Bugunga qaytish
+              {tx("Bugunga qaytish")}
             </Button>
           )}
           <Button variant="outline" className="rounded-xl" onClick={load} disabled={loading}>
@@ -382,17 +394,17 @@ export default function AttendancePage() {
               <ChevronRight className="h-4 w-4" />
             </Button>
             {selectedDate && (
-              <span className="text-sm text-muted-foreground">{WEEKDAYS[dayOfWeek(selectedDate)]}</span>
+              <span className="text-sm text-muted-foreground">{tx(WEEKDAYS[dayOfWeek(selectedDate)])}</span>
             )}
           </div>
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Xodim ismi bo‘yicha qidirish..." className="rounded-xl pl-9" />
+            <Input value={search} onChange={e => setSearch(e.target.value)} placeholder={tx("Xodim ismi bo‘yicha qidirish...")} className="rounded-xl pl-9" />
           </div>
           <Select value={roleFilter} onValueChange={setRoleFilter}>
             <SelectTrigger className="md:w-48 rounded-xl"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Barcha rollar</SelectItem>
+              <SelectItem value="all">{tx("Barcha rollar")}</SelectItem>
               {roles.map(r => <SelectItem key={r} value={r}>{roleLabel(r)}</SelectItem>)}
             </SelectContent>
           </Select>
@@ -402,10 +414,10 @@ export default function AttendancePage() {
       {/* STATISTIKA */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         {[
-          { key: 'all', label: 'Jami xodim', value: dayStats.total, icon: Users, color: 'text-primary bg-primary/10' },
-          { key: 'present', label: 'Vaqtida keldi', value: dayStats.present, icon: UserCheck, color: 'text-green-600 bg-green-500/10' },
-          { key: 'late', label: 'Kech qoldi', value: dayStats.late, icon: AlarmClock, color: 'text-orange-600 bg-orange-500/10' },
-          { key: 'absent', label: 'Kelmadi', value: dayStats.absent, icon: UserX, color: 'text-red-600 bg-red-500/10' },
+          { key: 'all', label: tx("Jami xodim"), value: dayStats.total, icon: Users, color: 'text-primary bg-primary/10' },
+          { key: 'present', label: tx("Vaqtida keldi"), value: dayStats.present, icon: UserCheck, color: 'text-green-600 bg-green-500/10' },
+          { key: 'late', label: tx("Kech qoldi"), value: dayStats.late, icon: AlarmClock, color: 'text-orange-600 bg-orange-500/10' },
+          { key: 'absent', label: tx("Kelmadi"), value: dayStats.absent, icon: UserX, color: 'text-red-600 bg-red-500/10' },
         ].map(s => (
           <button
             key={s.key}
@@ -425,7 +437,7 @@ export default function AttendancePage() {
         ))}
         <Card className="col-span-2 rounded-2xl lg:col-span-1">
           <CardContent className="space-y-2 p-5">
-            <p className="flex items-center gap-2 text-sm text-muted-foreground"><TrendingUp className="h-4 w-4" /> Davomat</p>
+            <p className="flex items-center gap-2 text-sm text-muted-foreground"><TrendingUp className="h-4 w-4" /> {tx("Davomat")}</p>
             <p className="text-2xl font-bold">{loading ? '—' : `${dayStats.rate}%`}</p>
             <Progress value={dayStats.rate} />
           </CardContent>
@@ -443,7 +455,7 @@ export default function AttendancePage() {
                   <span className="text-green-600">✔ {b.present}</span>
                   <span className="text-orange-600">⏰ {b.late}</span>
                   <span className="text-red-600">✖ {b.absent}</span>
-                  <span className="ml-auto text-muted-foreground">{b.total} xodim</span>
+                  <span className="ml-auto text-muted-foreground">{b.total} {tx("xodim")}</span>
                 </div>
               </CardContent>
             </Card>
@@ -453,9 +465,16 @@ export default function AttendancePage() {
 
       <Tabs defaultValue="day">
         <TabsList className="rounded-xl">
-          <TabsTrigger value="day">Kunlik holat</TabsTrigger>
-          <TabsTrigger value="summary">Xodimlar bo‘yicha ({days.length} kun)</TabsTrigger>
+          <TabsTrigger value="day">{tx("Kunlik holat")}</TabsTrigger>
+          <TabsTrigger value="summary">{tx("Xodimlar bo‘yicha (")}{days.length} {tx("kun)")}</TabsTrigger>
+          {isSuperAdmin && <TabsTrigger value="schedule">{tx('Ish jadvali va jarimalar')}</TabsTrigger>}
         </TabsList>
+
+        {isSuperAdmin && (
+          <TabsContent value="schedule" className="mt-4">
+            <WorkScheduleManager onSaved={load} />
+          </TabsContent>
+        )}
 
         {/* ------------------- KUNLIK ------------------- */}
         <TabsContent value="day" className="mt-4">
@@ -463,13 +482,13 @@ export default function AttendancePage() {
             <div className="flex items-center justify-between border-b px-4 py-3">
               <p className="font-semibold">{selectedDate ? fmtDate(selectedDate) : ''}</p>
               {statusFilter !== 'all' && (
-                <Button size="sm" variant="ghost" onClick={() => setStatusFilter('all')}>Filtrni tozalash</Button>
+                <Button size="sm" variant="ghost" onClick={() => setStatusFilter('all')}>{tx("Filtrni tozalash")}</Button>
               )}
             </div>
             {loading ? (
               <div className="space-y-2 p-4">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-14" />)}</div>
             ) : dayRows.length === 0 ? (
-              <p className="py-12 text-center text-muted-foreground">Hech qanday ma'lumot yo‘q</p>
+              <p className="py-12 text-center text-muted-foreground">{tx("Hech qanday ma'lumot yo‘q")}</p>
             ) : (
               <div className="divide-y">
                 {dayRows.map(({ emp, status, rec }) => (
@@ -484,24 +503,43 @@ export default function AttendancePage() {
                         <p className="truncate text-xs text-muted-foreground">
                           {roleLabel(emp.role)}{!branchFilter && ` · ${branchName(emp.branch_id)}`}
                         </p>
+                        {(rec?.scheduled_start || emp.work_start) && (
+                          <p className="truncate text-[11px] text-muted-foreground">
+                            🕘 {tx('Ish vaqti:')} {rec?.scheduled_start || emp.work_start}–{rec?.scheduled_end || emp.work_end}
+                            {emp.late_fine_enabled && <span className="ml-1 text-red-600">· {tx('jarima {v0}%', { v0: emp.late_fine_percent ?? 10 })}</span>}
+                          </p>
+                        )}
                       </div>
                     </button>
 
                     <div className="flex flex-wrap items-center gap-2 md:gap-4">
                       <Badge variant="outline" className={STATUS_META[status].cls}>
                         {STATUS_META[status].label}
-                        {status === 'late' && rec?.late_minutes ? ` · ${rec.late_minutes} daq.` : ''}
+                        {status === 'late' && rec?.late_minutes ? ' ' + tx("· {v0} daq.", { v0: rec.late_minutes }) : ''}
                       </Badge>
                       <span className="inline-flex w-20 items-center gap-1 text-sm"><Clock className="h-3.5 w-3.5 text-muted-foreground" /> {hm(rec?.check_in_time)}</span>
                       <span className="inline-flex w-20 items-center gap-1 text-sm text-muted-foreground"><LogOut className="h-3.5 w-3.5" /> {hm(rec?.check_out_time)}</span>
+                      {!!rec?.early_leave_minutes && (
+                        <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400">
+                          {tx('Erta ketdi · {v0} daq.', { v0: rec.early_leave_minutes })}
+                        </Badge>
+                      )}
+                      {rec?.fine && (
+                        <Badge
+                          variant="outline"
+                          className={rec.fine.status === 'active' ? 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400' : 'text-muted-foreground line-through'}
+                        >
+                          {tx('Jarima {v0}%', { v0: rec.fine.percent })}
+                        </Badge>
+                      )}
                       {rec?.caption && <span className="max-w-48 truncate text-xs text-muted-foreground" title={rec.caption}>💬 {rec.caption}</span>}
                       {rec && (
-                        <Button size="icon" variant="ghost" title="Rasm" onClick={() => openPhoto(rec, `${emp.name} — ${fmtDate(rec.date)} ${hm(rec.check_in_time)}`)}>
+                        <Button size="icon" variant="ghost" title={tx("Rasm")} onClick={() => openPhoto(rec, `${emp.name} — ${fmtDate(rec.date)} ${hm(rec.check_in_time)}`)}>
                           <ImageIcon className="h-4 w-4" />
                         </Button>
                       )}
                       {rec && data?.canManage && (
-                        <Button size="icon" variant="ghost" title="O‘chirish" onClick={() => deleteRecord(rec)}>
+                        <Button size="icon" variant="ghost" title={tx("O‘chirish")} onClick={() => deleteRecord(rec)}>
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       )}
@@ -520,14 +558,14 @@ export default function AttendancePage() {
               <table className="w-full text-sm">
                 <thead className="bg-muted/60 text-left">
                   <tr>
-                    <th className="px-4 py-3 font-medium">Xodim</th>
-                    <th className="px-3 py-3 text-center font-medium">Ish kuni</th>
-                    <th className="px-3 py-3 text-center font-medium text-green-600">Vaqtida</th>
-                    <th className="px-3 py-3 text-center font-medium text-orange-600">Kech</th>
-                    <th className="px-3 py-3 text-center font-medium text-red-600">Kelmadi</th>
-                    <th className="px-3 py-3 text-center font-medium">O‘rt. kelish</th>
-                    <th className="px-3 py-3 font-medium">Oxirgi 14 kun</th>
-                    <th className="px-4 py-3 font-medium w-40">Davomat</th>
+                    <th className="px-4 py-3 font-medium">{tx("Xodim")}</th>
+                    <th className="px-3 py-3 text-center font-medium">{tx("Ish kuni")}</th>
+                    <th className="px-3 py-3 text-center font-medium text-green-600">{tx("Vaqtida")}</th>
+                    <th className="px-3 py-3 text-center font-medium text-orange-600">{tx("Kech")}</th>
+                    <th className="px-3 py-3 text-center font-medium text-red-600">{tx("Kelmadi")}</th>
+                    <th className="px-3 py-3 text-center font-medium">{tx("O‘rt. kelish")}</th>
+                    <th className="px-3 py-3 font-medium">{tx("Oxirgi 14 kun")}</th>
+                    <th className="px-4 py-3 font-medium w-40">{tx("Davomat")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -536,7 +574,7 @@ export default function AttendancePage() {
                       <tr key={i} className="border-t"><td colSpan={8} className="px-4 py-3"><Skeleton className="h-8" /></td></tr>
                     ))}
                   {!loading && summary.length === 0 && (
-                    <tr><td colSpan={8} className="py-12 text-center text-muted-foreground">Xodim topilmadi</td></tr>
+                    <tr><td colSpan={8} className="py-12 text-center text-muted-foreground">{tx("Xodim topilmadi")}</td></tr>
                   )}
                   {!loading &&
                     [...summary]
@@ -552,7 +590,7 @@ export default function AttendancePage() {
                           <td className="px-3 py-3 text-center">{s.workDays}</td>
                           <td className="px-3 py-3 text-center font-medium text-green-600">{s.present}</td>
                           <td className="px-3 py-3 text-center font-medium text-orange-600">
-                            {s.late}{s.lateMinutes ? <span className="block text-[10px] text-muted-foreground">{s.lateMinutes} daq.</span> : null}
+                            {s.late}{s.lateMinutes ? <span className="block text-[10px] text-muted-foreground">{s.lateMinutes} {tx("daq.")}</span> : null}
                           </td>
                           <td className="px-3 py-3 text-center font-medium text-red-600">{s.absent}</td>
                           <td className="px-3 py-3 text-center">{s.avgArrival}</td>
@@ -594,18 +632,18 @@ export default function AttendancePage() {
                   <DialogTitle>{detail.name}</DialogTitle>
                   <DialogDescription>
                     {roleLabel(detail.role)} · {branchName(detail.branch_id)}
-                    {detail.created_at && <> · ishga qo‘shilgan: {fmtDate(startDate(detail))}</>}
+                    {detail.created_at && <> {tx("· ishga qo‘shilgan:")} {fmtDate(startDate(detail))}</>}
                   </DialogDescription>
                 </DialogHeader>
 
                 {s && (
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                     {[
-                      ['Ish kuni', s.workDays, ''],
-                      ['Vaqtida', s.present, 'text-green-600'],
-                      ['Kech qoldi', s.late, 'text-orange-600'],
-                      ['Kelmadi', s.absent, 'text-red-600'],
-                      ['Davomat', `${s.rate}%`, 'text-primary'],
+                      [tx("Ish kuni"), s.workDays, ''],
+                      [tx("Vaqtida"), s.present, 'text-green-600'],
+                      [tx("Kech qoldi"), s.late, 'text-orange-600'],
+                      [tx("Kelmadi"), s.absent, 'text-red-600'],
+                      [tx("Davomat"), `${s.rate}%`, 'text-primary'],
                     ].map(([l, v, c]) => (
                       <div key={String(l)} className="rounded-xl bg-muted/50 p-3 text-center">
                         <p className={cn('text-xl font-bold', c as string)}>{v}</p>
@@ -618,7 +656,7 @@ export default function AttendancePage() {
                 {/* Kalendar */}
                 <div>
                   <div className="mb-2 grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground">
-                    {['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'].map(d => <span key={d}>{d}</span>)}
+                    {[tx("Du"), tx("Se"), tx("Ch"), tx("Pa"), tx("Ju"), tx("Sh"), tx("Ya")].map(d => <span key={d}>{d}</span>)}
                   </div>
                   <div className="grid grid-cols-7 gap-1">
                     {Array.from({ length: pad }).map((_, i) => <span key={`p${i}`} />)}
@@ -646,9 +684,9 @@ export default function AttendancePage() {
                     .filter(x => x.st !== 'before')
                     .map(({ d, st, rec }) => (
                       <div key={d} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
-                        <span className="w-28">{fmtDate(d)} <span className="text-xs text-muted-foreground">{WEEKDAYS[dayOfWeek(d)]}</span></span>
+                        <span className="w-28">{fmtDate(d)} <span className="text-xs text-muted-foreground">{tx(WEEKDAYS[dayOfWeek(d)])}</span></span>
                         <Badge variant="outline" className={STATUS_META[st].cls}>
-                          {STATUS_META[st].label}{st === 'late' && rec?.late_minutes ? ` · ${rec.late_minutes} daq.` : ''}
+                          {STATUS_META[st].label}{st === 'late' && rec?.late_minutes ? ' ' + tx("· {v0} daq.", { v0: rec.late_minutes }) : ''}
                         </Badge>
                         <span className="w-16">{hm(rec?.check_in_time)}</span>
                         <span className="w-16 text-muted-foreground">{hm(rec?.check_out_time)}</span>
@@ -679,7 +717,7 @@ export default function AttendancePage() {
             ) : photo.src ? (
               <img src={photo.src} alt="check-in" className="h-full w-full object-contain" />
             ) : (
-              <span className="text-sm text-white/70">Rasm yo‘q</span>
+              <span className="text-sm text-white/70">{tx("Rasm yo‘q")}</span>
             )}
           </div>
         </DialogContent>

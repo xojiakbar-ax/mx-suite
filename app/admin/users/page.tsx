@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Plus, Pencil, Trash2, Search, ShieldCheck, UserCog, Building2, Ban, CheckCircle2, KeyRound } from 'lucide-react'
 import { api } from '@/lib/api-client'
 import { useAccess } from '@/lib/access-store'
+import { PasswordResetRequests } from '@/components/access/password-reset-requests'
 import { isSuperAdminRole, resolvePermissions } from '@/lib/permissions'
 import { PermissionMatrix } from '@/components/access/permission-matrix'
 import { Card, CardContent } from '@/components/ui/card'
@@ -26,6 +27,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { tx, uiLocale, useLang } from '@/lib/i18n'
 
 type User = {
   id: string
@@ -42,6 +44,7 @@ type User = {
 const emptyCreate = { name: '', email: '', phone: '', password: '', role: 'administrator', branch_id: '' }
 
 export default function AdminUsersPage() {
+  useLang()
   const access = useAccess()
   const { isSuperAdmin, roles, branches, branchFilter, roleLabel, branchName, can, profile } = access
   const canManage = can('users', 'manage')
@@ -118,7 +121,7 @@ export default function AdminUsersPage() {
     setBusy(true)
     try {
       await api('/api/create-user', { method: 'POST', body: { ...createForm, branch_id: createForm.branch_id || null } })
-      toast.success('Foydalanuvchi yaratildi')
+      toast.success(tx("Foydalanuvchi yaratildi"))
       setCreateOpen(false)
       load()
     } catch (e: any) {
@@ -155,7 +158,7 @@ export default function AdminUsersPage() {
       if (isSuperAdmin) body.branch_id = editForm.branch_id || null
       if ((editing.is_active !== false) !== editForm.is_active) body.is_active = editForm.is_active
       await api('/api/update-user', { method: 'POST', body })
-      toast.success('Saqlandi')
+      toast.success(tx("Saqlandi"))
       setEditing(null)
       load()
     } catch (e: any) {
@@ -169,7 +172,7 @@ export default function AdminUsersPage() {
     try {
       await api('/api/update-user', { method: 'POST', body: { userId: u.id, is_active: u.is_active === false } })
       setUsers(prev => prev.map(x => (x.id === u.id ? { ...x, is_active: u.is_active === false } : x)))
-      toast.success(u.is_active === false ? 'Akkaunt faollashtirildi' : 'Akkaunt bloklandi')
+      toast.success(u.is_active === false ? tx("Akkaunt faollashtirildi") : tx("Akkaunt bloklandi"))
     } catch (e: any) {
       toast.error(e.message)
     }
@@ -192,7 +195,7 @@ export default function AdminUsersPage() {
         method: 'POST',
         body: { userId: permUser.id, permissions: permCustom ? permValue : null },
       })
-      toast.success('Ruxsatlar saqlandi')
+      toast.success(tx("Ruxsatlar saqlandi"))
       setPermUser(null)
       load()
     } catch (e: any) {
@@ -208,7 +211,7 @@ export default function AdminUsersPage() {
     try {
       await api('/api/delete-user', { method: 'POST', body: { userId: toDelete.id } })
       setUsers(prev => prev.filter(u => u.id !== toDelete.id))
-      toast.success('Foydalanuvchi o‘chirildi')
+      toast.success(tx("Foydalanuvchi o‘chirildi"))
     } catch (e: any) {
       toast.error(e.message)
     } finally {
@@ -222,25 +225,28 @@ export default function AdminUsersPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Foydalanuvchilar</h1>
+          <h1 className="text-2xl font-bold">{tx("Foydalanuvchilar")}</h1>
           <p className="text-sm text-muted-foreground">
-            {branchFilter ? `${branchName(branchFilter)} xodimlari` : 'Barcha filiallar xodimlari'} — akkaunt, rol va ruxsatlar
+            {branchFilter ? `${branchName(branchFilter)} xodimlari` : tx("Barcha filiallar xodimlari")} {tx("— akkaunt, rol va ruxsatlar")}
           </p>
         </div>
         {canManage && (
           <Button onClick={openCreate} className="rounded-xl">
-            <Plus className="mr-2 h-4 w-4" /> Yangi foydalanuvchi
+            <Plus className="mr-2 h-4 w-4" /> {tx("Yangi foydalanuvchi")}
           </Button>
         )}
       </div>
 
+      {/* 🔑 Parolni unutganlar — faqat Direktor/CTO */}
+      {isSuperAdmin && <PasswordResetRequests />}
+
       {/* Statistika */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[
-          { label: 'Jami', value: stats.total, icon: UserCog, color: 'text-primary bg-primary/10' },
-          { label: 'Faol', value: stats.active, icon: CheckCircle2, color: 'text-green-600 bg-green-500/10' },
-          { label: 'Bloklangan', value: stats.blocked, icon: Ban, color: 'text-red-600 bg-red-500/10' },
-          { label: 'Shaxsiy ruxsatli', value: stats.custom, icon: KeyRound, color: 'text-purple-600 bg-purple-500/10' },
+          { label: tx("Jami"), value: stats.total, icon: UserCog, color: 'text-primary bg-primary/10' },
+          { label: tx("Faol"), value: stats.active, icon: CheckCircle2, color: 'text-green-600 bg-green-500/10' },
+          { label: tx("Bloklangan"), value: stats.blocked, icon: Ban, color: 'text-red-600 bg-red-500/10' },
+          { label: tx("Shaxsiy ruxsatli"), value: stats.custom, icon: KeyRound, color: 'text-purple-600 bg-purple-500/10' },
         ].map(s => (
           <Card key={s.label} className="rounded-2xl">
             <CardContent className="flex items-center gap-4 p-5">
@@ -264,23 +270,23 @@ export default function AdminUsersPage() {
             <Input
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="Ism, email, telefon yoki rol bo‘yicha qidirish..."
+              placeholder={tx("Ism, email, telefon yoki rol bo‘yicha qidirish...")}
               className="pl-9 rounded-xl"
             />
           </div>
           <Select value={roleFilter} onValueChange={setRoleFilter}>
             <SelectTrigger className="md:w-52 rounded-xl"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Barcha rollar</SelectItem>
+              <SelectItem value="all">{tx("Barcha rollar")}</SelectItem>
               {roles.map(r => <SelectItem key={r.key} value={r.key}>{r.name}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="md:w-40 rounded-xl"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Hammasi</SelectItem>
-              <SelectItem value="active">Faol</SelectItem>
-              <SelectItem value="blocked">Bloklangan</SelectItem>
+              <SelectItem value="all">{tx("Hammasi")}</SelectItem>
+              <SelectItem value="active">{tx("Faol")}</SelectItem>
+              <SelectItem value="blocked">{tx("Bloklangan")}</SelectItem>
             </SelectContent>
           </Select>
         </CardContent>
@@ -292,11 +298,11 @@ export default function AdminUsersPage() {
           <table className="w-full text-sm">
             <thead className="bg-muted/60 text-left">
               <tr>
-                <th className="px-4 py-3 font-medium">Foydalanuvchi</th>
-                <th className="px-4 py-3 font-medium">Rol</th>
-                <th className="px-4 py-3 font-medium">Filial</th>
-                <th className="px-4 py-3 font-medium">Holat</th>
-                <th className="px-4 py-3 text-right font-medium">Amallar</th>
+                <th className="px-4 py-3 font-medium">{tx("Foydalanuvchi")}</th>
+                <th className="px-4 py-3 font-medium">{tx("Rol")}</th>
+                <th className="px-4 py-3 font-medium">{tx("Filial")}</th>
+                <th className="px-4 py-3 font-medium">{tx("Holat")}</th>
+                <th className="px-4 py-3 text-right font-medium">{tx("Amallar")}</th>
               </tr>
             </thead>
             <tbody>
@@ -307,7 +313,7 @@ export default function AdminUsersPage() {
                   </tr>
                 ))}
               {!loading && filtered.length === 0 && (
-                <tr><td colSpan={5} className="py-12 text-center text-muted-foreground">Foydalanuvchi topilmadi</td></tr>
+                <tr><td colSpan={5} className="py-12 text-center text-muted-foreground">{tx("Foydalanuvchi topilmadi")}</td></tr>
               )}
               {!loading &&
                 filtered.map(u => {
@@ -321,7 +327,7 @@ export default function AdminUsersPage() {
                             {initials(u.name)}
                           </div>
                           <div className="min-w-0">
-                            <p className="font-medium">{u.name}{u.id === profile?.id && <span className="ml-1 text-xs text-muted-foreground">(siz)</span>}</p>
+                            <p className="font-medium">{u.name}{u.id === profile?.id && <span className="ml-1 text-xs text-muted-foreground">{tx("(siz)")}</span>}</p>
                             <p className="text-xs text-muted-foreground">{u.email}{u.phone ? ` · ${u.phone}` : ''}</p>
                           </div>
                         </div>
@@ -329,7 +335,7 @@ export default function AdminUsersPage() {
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap items-center gap-1">
                           <Badge variant={sup ? 'default' : 'secondary'}>{roleLabel(u.role)}</Badge>
-                          {Array.isArray(u.custom_permissions) && <Badge variant="outline" className="text-purple-600">shaxsiy ruxsat</Badge>}
+                          {Array.isArray(u.custom_permissions) && <Badge variant="outline" className="text-purple-600">{tx("shaxsiy ruxsat")}</Badge>}
                         </div>
                       </td>
                       <td className="px-4 py-3">
@@ -338,26 +344,26 @@ export default function AdminUsersPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        {u.is_active === false ? <Badge variant="destructive">Bloklangan</Badge> : <Badge variant="outline" className="text-green-600">Faol</Badge>}
+                        {u.is_active === false ? <Badge variant="destructive">{tx("Bloklangan")}</Badge> : <Badge variant="outline" className="text-green-600">{tx("Faol")}</Badge>}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex justify-end gap-1">
                           {isSuperAdmin && !sup && (
-                            <Button size="icon" variant="ghost" title="Ruxsatlar" onClick={() => openPerms(u)}>
+                            <Button size="icon" variant="ghost" title={tx("Ruxsatlar")} onClick={() => openPerms(u)}>
                               <ShieldCheck className="h-4 w-4" />
                             </Button>
                           )}
                           {editable && (
                             <>
-                              <Button size="icon" variant="ghost" title="Tahrirlash" onClick={() => openEdit(u)}>
+                              <Button size="icon" variant="ghost" title={tx("Tahrirlash")} onClick={() => openEdit(u)}>
                                 <Pencil className="h-4 w-4" />
                               </Button>
                               {u.id !== profile?.id && (
                                 <>
-                                  <Button size="icon" variant="ghost" title={u.is_active === false ? 'Faollashtirish' : 'Bloklash'} onClick={() => toggleActive(u)}>
+                                  <Button size="icon" variant="ghost" title={u.is_active === false ? tx("Faollashtirish") : tx("Bloklash")} onClick={() => toggleActive(u)}>
                                     {u.is_active === false ? <CheckCircle2 className="h-4 w-4 text-green-600" /> : <Ban className="h-4 w-4 text-orange-600" />}
                                   </Button>
-                                  <Button size="icon" variant="ghost" title="O‘chirish" onClick={() => setToDelete(u)}>
+                                  <Button size="icon" variant="ghost" title={tx("O‘chirish")} onClick={() => setToDelete(u)}>
                                     <Trash2 className="h-4 w-4 text-destructive" />
                                   </Button>
                                 </>
@@ -375,7 +381,7 @@ export default function AdminUsersPage() {
 
         {/* Mobil */}
         <div className="space-y-3 p-3 md:hidden">
-          {!loading && filtered.length === 0 && <p className="py-8 text-center text-muted-foreground">Foydalanuvchi topilmadi</p>}
+          {!loading && filtered.length === 0 && <p className="py-8 text-center text-muted-foreground">{tx("Foydalanuvchi topilmadi")}</p>}
           {filtered.map(u => {
             const sup = isSuperAdminRole(u.role)
             const editable = canManage && (isSuperAdmin || !sup)
@@ -387,17 +393,17 @@ export default function AdminUsersPage() {
                     <p className="truncate font-medium">{u.name}</p>
                     <p className="truncate text-xs text-muted-foreground">{u.email}</p>
                   </div>
-                  {u.is_active === false && <Badge variant="destructive">Blok</Badge>}
+                  {u.is_active === false && <Badge variant="destructive">{tx("Blok")}</Badge>}
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1">
                   <Badge variant="secondary">{roleLabel(u.role)}</Badge>
                   <Badge variant="outline">{branchName(u.branch_id)}</Badge>
                 </div>
                 <div className="mt-3 flex gap-2">
-                  {isSuperAdmin && !sup && <Button size="sm" variant="outline" onClick={() => openPerms(u)}>Ruxsatlar</Button>}
-                  {editable && <Button size="sm" variant="outline" onClick={() => openEdit(u)}>Tahrirlash</Button>}
+                  {isSuperAdmin && !sup && <Button size="sm" variant="outline" onClick={() => openPerms(u)}>{tx("Ruxsatlar")}</Button>}
+                  {editable && <Button size="sm" variant="outline" onClick={() => openEdit(u)}>{tx("Tahrirlash")}</Button>}
                   {editable && u.id !== profile?.id && (
-                    <Button size="sm" variant="outline" className="text-destructive" onClick={() => setToDelete(u)}>O‘chirish</Button>
+                    <Button size="sm" variant="outline" className="text-destructive" onClick={() => setToDelete(u)}>{tx("O‘chirish")}</Button>
                   )}
                 </div>
               </div>
@@ -410,28 +416,28 @@ export default function AdminUsersPage() {
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Yangi foydalanuvchi</DialogTitle>
-            <DialogDescription>Akkaunt yaratiladi va xodim tanlangan filialga biriktiriladi.</DialogDescription>
+            <DialogTitle>{tx("Yangi foydalanuvchi")}</DialogTitle>
+            <DialogDescription>{tx("Akkaunt yaratiladi va xodim tanlangan filialga biriktiriladi.")}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-1.5 md:col-span-2">
-              <Label>Ism familiya *</Label>
+              <Label>{tx("Ism familiya *")}</Label>
               <Input value={createForm.name} onChange={e => setCreateForm({ ...createForm, name: e.target.value })} />
             </div>
             <div className="space-y-1.5">
-              <Label>Email *</Label>
+              <Label>{tx("Email *")}</Label>
               <Input type="email" value={createForm.email} onChange={e => setCreateForm({ ...createForm, email: e.target.value })} />
             </div>
             <div className="space-y-1.5">
-              <Label>Telefon</Label>
+              <Label>{tx("Telefon")}</Label>
               <Input value={createForm.phone} onChange={e => setCreateForm({ ...createForm, phone: e.target.value })} placeholder="+998" />
             </div>
             <div className="space-y-1.5 md:col-span-2">
-              <Label>Parol * (kamida 6 belgi)</Label>
+              <Label>{tx("Parol * (kamida 6 belgi)")}</Label>
               <Input type="password" value={createForm.password} onChange={e => setCreateForm({ ...createForm, password: e.target.value })} />
             </div>
             <div className="space-y-1.5">
-              <Label>Rol</Label>
+              <Label>{tx("Rol")}</Label>
               <Select value={createForm.role} onValueChange={v => setCreateForm({ ...createForm, role: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -440,10 +446,10 @@ export default function AdminUsersPage() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Filial</Label>
+              <Label>{tx("Filial")}</Label>
               {isSuperAdmin && branches.length > 0 ? (
                 <Select value={createForm.branch_id} onValueChange={v => setCreateForm({ ...createForm, branch_id: v })}>
-                  <SelectTrigger><SelectValue placeholder="Tanlang" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder={tx("Tanlang")} /></SelectTrigger>
                   <SelectContent>
                     {branches.map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
                   </SelectContent>
@@ -454,8 +460,8 @@ export default function AdminUsersPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>Bekor qilish</Button>
-            <Button onClick={handleCreate} disabled={busy}>{busy ? 'Yaratilmoqda...' : 'Yaratish'}</Button>
+            <Button variant="outline" onClick={() => setCreateOpen(false)}>{tx("Bekor qilish")}</Button>
+            <Button onClick={handleCreate} disabled={busy}>{busy ? tx("Yaratilmoqda...") : tx("Yaratish")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -464,24 +470,27 @@ export default function AdminUsersPage() {
       <Dialog open={!!editing} onOpenChange={o => !o && setEditing(null)}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Tahrirlash</DialogTitle>
+            <DialogTitle>{tx("Tahrirlash")}</DialogTitle>
             <DialogDescription>{editing?.email}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-1.5 md:col-span-2">
-              <Label>Ism familiya</Label>
+              <Label>{tx("Ism familiya")}</Label>
               <Input value={editForm.name} onChange={e => setEditForm({ ...editForm, name: e.target.value })} />
             </div>
             <div className="space-y-1.5">
-              <Label>Telefon</Label>
+              <Label>{tx("Telefon")}</Label>
               <Input value={editForm.phone} onChange={e => setEditForm({ ...editForm, phone: e.target.value })} />
             </div>
+            {/* parolni faqat Direktor/CTO o'zgartiradi */}
+            {isSuperAdmin && (
             <div className="space-y-1.5">
-              <Label>Yangi parol</Label>
-              <Input type="password" placeholder="o‘zgartirmaslik uchun bo‘sh" value={editForm.password} onChange={e => setEditForm({ ...editForm, password: e.target.value })} />
+              <Label>{tx("Yangi parol")}</Label>
+              <Input type="password" placeholder={tx("o‘zgartirmaslik uchun bo‘sh")} value={editForm.password} onChange={e => setEditForm({ ...editForm, password: e.target.value })} />
             </div>
+            )}
             <div className="space-y-1.5">
-              <Label>Rol</Label>
+              <Label>{tx("Rol")}</Label>
               <Select value={editForm.role} onValueChange={v => setEditForm({ ...editForm, role: v })} disabled={editing?.id === profile?.id}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -493,10 +502,10 @@ export default function AdminUsersPage() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Filial</Label>
+              <Label>{tx("Filial")}</Label>
               {isSuperAdmin && branches.length > 0 ? (
                 <Select value={editForm.branch_id} onValueChange={v => setEditForm({ ...editForm, branch_id: v })}>
-                  <SelectTrigger><SelectValue placeholder="Tanlang" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder={tx("Tanlang")} /></SelectTrigger>
                   <SelectContent>
                     {branches.map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
                   </SelectContent>
@@ -508,16 +517,16 @@ export default function AdminUsersPage() {
             {editing?.id !== profile?.id && (
               <div className="flex items-center justify-between rounded-xl border p-3 md:col-span-2">
                 <div>
-                  <p className="text-sm font-medium">Akkaunt faol</p>
-                  <p className="text-xs text-muted-foreground">O‘chirilsa tizimga kira olmaydi, lekin davomat tarixi saqlanadi</p>
+                  <p className="text-sm font-medium">{tx("Akkaunt faol")}</p>
+                  <p className="text-xs text-muted-foreground">{tx("O‘chirilsa tizimga kira olmaydi, lekin davomat tarixi saqlanadi")}</p>
                 </div>
                 <Switch checked={editForm.is_active} onCheckedChange={v => setEditForm({ ...editForm, is_active: v })} />
               </div>
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditing(null)}>Bekor qilish</Button>
-            <Button onClick={handleUpdate} disabled={busy}>{busy ? 'Saqlanmoqda...' : 'Saqlash'}</Button>
+            <Button variant="outline" onClick={() => setEditing(null)}>{tx("Bekor qilish")}</Button>
+            <Button onClick={handleUpdate} disabled={busy}>{busy ? tx("Saqlanmoqda...") : tx("Saqlash")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -526,15 +535,15 @@ export default function AdminUsersPage() {
       <Dialog open={!!permUser} onOpenChange={o => !o && setPermUser(null)}>
         <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{permUser?.name} — ruxsatlar</DialogTitle>
+            <DialogTitle>{permUser?.name} {tx("— ruxsatlar")}</DialogTitle>
             <DialogDescription>
-              Standart holatda “{roleLabel(permUser?.role)}” roli ruxsatlari ishlaydi. Shaxsiy ruxsat yoqilsa, faqat shu foydalanuvchi uchun alohida belgilanadi.
+              {tx("Standart holatda “")}{roleLabel(permUser?.role)}{tx("” roli ruxsatlari ishlaydi. Shaxsiy ruxsat yoqilsa, faqat shu foydalanuvchi uchun alohida belgilanadi.")}
             </DialogDescription>
           </DialogHeader>
           <div className="flex items-center justify-between rounded-xl border p-3">
             <div>
-              <p className="text-sm font-medium">Shaxsiy ruxsatlar</p>
-              <p className="text-xs text-muted-foreground">O‘chirilsa — rol ruxsatlariga qaytadi</p>
+              <p className="text-sm font-medium">{tx("Shaxsiy ruxsatlar")}</p>
+              <p className="text-xs text-muted-foreground">{tx("O‘chirilsa — rol ruxsatlariga qaytadi")}</p>
             </div>
             <Switch
               checked={permCustom}
@@ -548,8 +557,8 @@ export default function AdminUsersPage() {
           </div>
           <PermissionMatrix value={permValue} onChange={setPermValue} disabled={!permCustom} />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setPermUser(null)}>Bekor qilish</Button>
-            <Button onClick={savePerms} disabled={busy}>Saqlash</Button>
+            <Button variant="outline" onClick={() => setPermUser(null)}>{tx("Bekor qilish")}</Button>
+            <Button onClick={savePerms} disabled={busy}>{tx("Saqlash")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -558,15 +567,15 @@ export default function AdminUsersPage() {
       <AlertDialog open={!!toDelete} onOpenChange={o => !o && setToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{toDelete?.name} ni o‘chirasizmi?</AlertDialogTitle>
+            <AlertDialogTitle>{toDelete?.name} {tx("ni o‘chirasizmi?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Akkaunt butunlay o‘chiriladi va unga bog‘liq davomat tarixi ham o‘chishi mumkin. Tarixni saqlab qolish uchun o‘rniga “Bloklash” tugmasidan foydalaning.
+              {tx("Akkaunt butunlay o‘chiriladi va unga bog‘liq davomat tarixi ham o‘chishi mumkin. Tarixni saqlab qolish uchun o‘rniga “Bloklash” tugmasidan foydalaning.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Bekor qilish</AlertDialogCancel>
+            <AlertDialogCancel>{tx("Bekor qilish")}</AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete} className="bg-destructive text-white hover:bg-destructive/90">
-              O‘chirish
+              {tx("O‘chirish")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

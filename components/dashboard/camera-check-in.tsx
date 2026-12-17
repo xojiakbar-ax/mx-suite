@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Camera } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { tx, uiLocale, useLang } from '@/lib/i18n'
 
 interface CameraCheckInProps {
   isOpen: boolean
@@ -14,6 +15,7 @@ interface CameraCheckInProps {
 }
 
 export function CameraCheckIn({ isOpen, onClose }: CameraCheckInProps) {
+  useLang()
   const checkIn = useStore((state) => state.checkIn)
   const checkOut = useStore((state) => state.checkOut)
   const t = useTranslations()
@@ -25,6 +27,7 @@ export function CameraCheckIn({ isOpen, onClose }: CameraCheckInProps) {
 
   const [capturedImage, setCapturedImage] = useState<string | null>(null)
   const [isCameraReady, setIsCameraReady] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
   // ⏰ Uzbekistan time
   const getTime = () => {
@@ -60,7 +63,7 @@ export function CameraCheckIn({ isOpen, onClose }: CameraCheckInProps) {
         streamRef.current = mediaStream
       } catch (error) {
         console.error('Camera error:', error)
-        alert('❌ Kamera uchun ruxsat berilmagan')
+        alert(tx("❌ Kamera uchun ruxsat berilmagan"))
       }
     }
 
@@ -118,27 +121,33 @@ export function CameraCheckIn({ isOpen, onClose }: CameraCheckInProps) {
 
   const handleCheckIn = async () => {
     if (!capturedImage) {
-      alert("❌ Rasm majburiy")
+      alert(tx("❌ Rasm majburiy"))
       return
     }
 
     if (!caption) {
-      alert("❌ Izoh yozing")
+      alert(tx("❌ Izoh yozing"))
       return
     }
 
     const timeRegex = /^([01]?\d|2[0-3]):[0-5]\d$/
 
     if (!timeRegex.test(caption)) {
-      alert("⏰ Vaqtni to‘g‘ri kiriting (08:30)")
+      alert(tx("⏰ Vaqtni to‘g‘ri kiriting (08:30)"))
       return
     }
 
-    const imageUrl = await uploadImage(capturedImage)
-    if (!imageUrl) return
+    if (submitting) return
+    setSubmitting(true)
+    try {
+      const imageUrl = await uploadImage(capturedImage)
+      if (!imageUrl) return
 
-    checkIn(imageUrl, caption)
-    resetAndClose()
+      checkIn(imageUrl, caption)
+      resetAndClose()
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const handleCheckOut = () => {
@@ -176,7 +185,7 @@ export function CameraCheckIn({ isOpen, onClose }: CameraCheckInProps) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Camera className="w-5 h-5" />
-              {t('checkIn') || 'Check In / Out'}
+              {t('checkIn') || tx("Check In / Out")}
             </DialogTitle>
           </DialogHeader>
 
@@ -199,7 +208,7 @@ export function CameraCheckIn({ isOpen, onClose }: CameraCheckInProps) {
                   disabled={!isCameraReady}
                   className="w-full bg-primary"
                 >
-                  📸 Rasm olish
+                  {tx("📸 Rasm olish")}
                 </Button>
 
                 <input
@@ -236,23 +245,23 @@ export function CameraCheckIn({ isOpen, onClose }: CameraCheckInProps) {
                     variant="outline"
                     className="flex-1"
                   >
-                    Qayta olish
+                    {tx("Qayta olish")}
                   </Button>
 
                   <Button
                     onClick={handleCheckOut}
-                    disabled={!capturedImage || !caption}
+                    disabled={!capturedImage || !caption || submitting}
                     className="flex-1 bg-red-600 hover:bg-red-700 text-white disabled:opacity-50"
                   >
-                    🛑 Ishni tugatish
+                    {tx("🛑 Ishni tugatish")}
                   </Button>
 
                   <Button
                     onClick={handleCheckIn}
-                    disabled={!capturedImage || !caption}
+                    disabled={!capturedImage || !caption || submitting}
                     className="flex-1 bg-green-600 hover:bg-green-700 text-white disabled:opacity-50"
                   >
-                    ✅ Ish boshladim
+                    {tx("✅ Ish boshladim")}
                   </Button>
                 </div>
               </>

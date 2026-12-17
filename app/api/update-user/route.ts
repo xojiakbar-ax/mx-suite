@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getAdminClient, getCaller, requirePermission, errorResponse, HttpError, UUID_RE, ID_RE } from '@/lib/supabase/admin'
 import { isSuperAdminRole } from '@/lib/permissions'
+import { setUserPassword } from '@/lib/password-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -49,8 +50,10 @@ export async function POST(req: Request) {
     }
 
     if (body.password) {
+      // 🔐 parolni faqat Direktor va CTO o'zgartiradi
+      if (!caller.isSuperAdmin) throw new HttpError(403, "Parolni faqat Direktor yoki CTO o'zgartira oladi")
       if (String(body.password).length < 6) throw new HttpError(400, 'Parol kamida 6 ta belgi')
-      const { error } = await admin.auth.admin.updateUserById(userId, { password: String(body.password) })
+      const { error } = await setUserPassword(admin, userId, String(body.password))
       if (error) throw new HttpError(400, error.message)
     }
 

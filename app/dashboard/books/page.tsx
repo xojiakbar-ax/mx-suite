@@ -25,6 +25,7 @@ import {
   Search, X, Download, Pencil, Trash2, ChevronLeft, ChevronRight, Users, ArrowUpDown, Building2, RefreshCw,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { tx, uiLocale, useLang } from '@/lib/i18n'
 
 type Sale = {
   id: string
@@ -43,9 +44,9 @@ type Period = '' | 'today' | 'week' | 'month' | 'custom'
 type SortKey = 'new' | 'old' | 'amount_desc' | 'amount_asc' | 'name'
 
 const ITEM_OPTIONS = [
-  { value: 'Kitob', label: '📚 Kitob' },
-  { value: 'Ruchka', label: '🖊 Ruchka' },
-  { value: 'Daftar', label: '📓 Daftar' },
+  { value: 'Kitob', get label() { return tx("📚 Kitob") } },
+  { value: 'Ruchka', get label() { return tx("🖊 Ruchka") } },
+  { value: 'Daftar', get label() { return tx("📓 Daftar") } },
 ]
 const PAGE_SIZE = 20
 const emptyForm = { name: '', surname: '', group: '', item: '', customItem: '', amount: '', comment: '', branch_id: '' }
@@ -55,6 +56,7 @@ const fullName = (s: Sale) => `${s.student_name || ''} ${s.student_surname || ''
 const norm = (v: string) => v.toLowerCase().replace(/[ʻʼ'`‘’]/g, '').trim()
 
 export default function BooksPage() {
+  useLang()
   const { profile, can, isSuperAdmin, branchFilter, branches, branchName } = useAccess()
   const canManage = can('books', 'manage')
 
@@ -110,7 +112,7 @@ export default function BooksPage() {
 
       const { data: chunk, error } = await query
       if (error) {
-        toast.error('Ma’lumotlarni yuklab bo‘lmadi: ' + error.message)
+        toast.error(tx("Ma’lumotlarni yuklab bo‘lmadi:") + ' ' + error.message)
         break
       }
       rows.push(...((chunk || []) as Sale[]))
@@ -226,10 +228,10 @@ export default function BooksPage() {
 
   const validate = () => {
     const item = form.item === '__other' ? form.customItem.trim() : form.item
-    if (!form.name.trim()) return toast.error('O‘quvchi ismini kiriting'), null
-    if (!item) return toast.error('Mahsulotni tanlang'), null
+    if (!form.name.trim()) return toast.error(tx("O‘quvchi ismini kiriting")), null
+    if (!item) return toast.error(tx("Mahsulotni tanlang")), null
     const amount = Number(form.amount)
-    if (!Number.isFinite(amount) || amount <= 0) return toast.error('Summa noto‘g‘ri'), null
+    if (!Number.isFinite(amount) || amount <= 0) return toast.error(tx("Summa noto‘g‘ri")), null
     return {
       student_name: form.name.trim(),
       student_surname: form.surname.trim(),
@@ -266,9 +268,9 @@ export default function BooksPage() {
       ;({ error } = await supabase.from('student_shop_sales').insert([row]))
     }
     setSaving(false)
-    if (error) return toast.error('Saqlanmadi: ' + error.message)
+    if (error) return toast.error(tx("Saqlanmadi:") + ' ' + error.message)
 
-    toast.success('Sotuv qo‘shildi')
+    toast.success(tx("Sotuv qo‘shildi"))
     setForm({ ...emptyForm, group: form.group, branch_id: form.branch_id }) // guruh keyingi yozuv uchun qoladi
     fetchData()
   }
@@ -299,9 +301,9 @@ export default function BooksPage() {
     setSaving(false)
     if (error) {
       console.log('UPDATE ERROR:', error)
-      return toast.error('Update ishlamadi')
+      return toast.error(tx("Update ishlamadi"))
     }
-    toast.success('Yangilandi')
+    toast.success(tx("Yangilandi"))
     resetForm()
     fetchData()
   }
@@ -313,9 +315,9 @@ export default function BooksPage() {
     setToDelete(null)
     if (error) {
       console.log('DELETE ERROR:', error)
-      return toast.error('Delete ishlamadi')
+      return toast.error(tx("Delete ishlamadi"))
     }
-    toast.success('O‘chirildi')
+    toast.success(tx("O‘chirildi"))
     if (editingId === toDelete.id) resetForm()
     fetchData()
   }
@@ -328,10 +330,10 @@ export default function BooksPage() {
       {/* 🔥 HEADER */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">📚 O‘quv jihozlari</h1>
+          <h1 className="text-2xl font-bold">{tx("📚 O‘quv jihozlari")}</h1>
           <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-            {isSuperAdmin && <><Building2 className="h-4 w-4" /> {branchFilter ? branchName(branchFilter) : 'Barcha filiallar'} · </>}
-            Barcha sotuvlar va statistika
+            {isSuperAdmin && <><Building2 className="h-4 w-4" /> {branchFilter ? branchName(branchFilter) : tx("Barcha filiallar")} · </>}
+            {tx("Barcha sotuvlar va statistika")}
           </p>
         </div>
         <div className="flex gap-2">
@@ -347,22 +349,22 @@ export default function BooksPage() {
       {/* 🔥 STATS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-5 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow">
-          <p className="text-sm opacity-80">Jami savdo</p>
+          <p className="text-sm opacity-80">{tx("Jami savdo")}</p>
           <h2 className="text-2xl font-bold">{loading ? '…' : totalCount}</h2>
-          <p className="text-xs opacity-80 mt-1">{students.length} ta o‘quvchi</p>
+          <p className="text-xs opacity-80 mt-1">{students.length} {tx("ta o‘quvchi")}</p>
         </div>
         <div className="p-5 rounded-2xl bg-gradient-to-br from-green-500 to-green-600 text-white shadow">
-          <p className="text-sm opacity-80">Jami summa</p>
+          <p className="text-sm opacity-80">{tx("Jami summa")}</p>
           <h2 className="text-2xl font-bold">{loading ? '…' : money(totalSum)}</h2>
-          <p className="text-xs opacity-80 mt-1">o‘rtacha {money(totalCount ? totalSum / totalCount : 0)}</p>
+          <p className="text-xs opacity-80 mt-1">{tx("o‘rtacha")} {money(totalCount ? totalSum / totalCount : 0)}</p>
         </div>
         <div className="p-5 rounded-2xl bg-gradient-to-br from-purple-500 to-purple-600 text-white shadow">
-          <p className="text-sm opacity-80">Top mahsulot</p>
+          <p className="text-sm opacity-80">{tx("Top mahsulot")}</p>
           <h2 className="text-lg font-bold">{topItem?.[0] || '-'}</h2>
-          {topItem && <p className="text-xs opacity-80 mt-1">{topItem[1]} marta sotilgan</p>}
+          {topItem && <p className="text-xs opacity-80 mt-1">{topItem[1]} {tx("marta sotilgan")}</p>}
         </div>
         <div className="p-5 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 text-white shadow">
-          <p className="text-sm opacity-80">Bugungi savdo</p>
+          <p className="text-sm opacity-80">{tx("Bugungi savdo")}</p>
           <h2 className="text-2xl font-bold">{todayRows.length}</h2>
           <p className="text-xs opacity-80 mt-1">{money(todayRows.reduce((a, i) => a + Number(i.amount || 0), 0))}</p>
         </div>
@@ -373,7 +375,7 @@ export default function BooksPage() {
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="O‘quvchi ismi, familiyasi, guruh, mahsulot yoki izoh bo‘yicha qidirish..."
+            placeholder={tx("O‘quvchi ismi, familiyasi, guruh, mahsulot yoki izoh bo‘yicha qidirish...")}
             className="pl-9 pr-9 rounded-xl"
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -387,28 +389,28 @@ export default function BooksPage() {
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <select className={selectCls} value={itemFilter} onChange={e => setItemFilter(e.target.value)}>
-            <option value="">Barcha mahsulotlar</option>
+            <option value="">{tx("Barcha mahsulotlar")}</option>
             {itemOptions.map(i => <option key={i} value={i}>{i}</option>)}
           </select>
           <select className={selectCls} value={groupFilter} onChange={e => setGroupFilter(e.target.value)}>
-            <option value="">Barcha guruhlar</option>
+            <option value="">{tx("Barcha guruhlar")}</option>
             {groupOptions.map(g => <option key={g} value={g}>{g}</option>)}
           </select>
           <select className={selectCls} value={period} onChange={e => setPeriod(e.target.value as Period)}>
-            <option value="">Hammasi</option>
-            <option value="today">Bugun</option>
-            <option value="week">Hafta</option>
-            <option value="month">Oy</option>
-            <option value="custom">Sana oralig‘i</option>
+            <option value="">{tx("Hammasi")}</option>
+            <option value="today">{tx("Bugun")}</option>
+            <option value="week">{tx("Hafta")}</option>
+            <option value="month">{tx("Oy")}</option>
+            <option value="custom">{tx("Sana oralig‘i")}</option>
           </select>
           <div className="relative">
             <ArrowUpDown className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <select className={cn(selectCls, 'pl-9')} value={sort} onChange={e => setSort(e.target.value as SortKey)}>
-              <option value="new">Avval yangilari</option>
-              <option value="old">Avval eskilari</option>
-              <option value="amount_desc">Summa: kattadan</option>
-              <option value="amount_asc">Summa: kichikdan</option>
-              <option value="name">Ism bo‘yicha (A-Z)</option>
+              <option value="new">{tx("Avval yangilari")}</option>
+              <option value="old">{tx("Avval eskilari")}</option>
+              <option value="amount_desc">{tx("Summa: kattadan")}</option>
+              <option value="amount_asc">{tx("Summa: kichikdan")}</option>
+              <option value="name">{tx("Ism bo‘yicha (A-Z)")}</option>
             </select>
           </div>
         </div>
@@ -416,11 +418,11 @@ export default function BooksPage() {
         {period === 'custom' && (
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground w-10">dan</span>
+              <span className="text-sm text-muted-foreground w-10">{tx("dan")}</span>
               <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="rounded-xl" />
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground w-10">gacha</span>
+              <span className="text-sm text-muted-foreground w-10">{tx("gacha")}</span>
               <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="rounded-xl" />
             </div>
           </div>
@@ -428,9 +430,9 @@ export default function BooksPage() {
 
         {hasFilters && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-muted-foreground">{filtered.length} ta natija</span>
+            <span className="text-muted-foreground">{filtered.length} {tx("ta natija")}</span>
             <Button size="sm" variant="ghost" onClick={resetFilters} className="h-7 rounded-lg">
-              <X className="h-3.5 w-3.5 mr-1" /> Filtrlarni tozalash
+              <X className="h-3.5 w-3.5 mr-1" /> {tx("Filtrlarni tozalash")}
             </Button>
           </div>
         )}
@@ -441,45 +443,45 @@ export default function BooksPage() {
         <div ref={formRef} className="p-6 bg-card rounded-2xl shadow border space-y-6 scroll-mt-20">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold text-lg">
-              {editingId ? '✏️ Sotuvni tahrirlash' : '➕ Yangi sotuv qo‘shish'}
+              {editingId ? tx("✏️ Sotuvni tahrirlash") : tx("➕ Yangi sotuv qo‘shish")}
             </h2>
-            {editingId && <span className="text-sm text-blue-600">✏️ Tahrirlanmoqda</span>}
+            {editingId && <span className="text-sm text-blue-600">{tx("✏️ Tahrirlanmoqda")}</span>}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="text-sm text-muted-foreground">Ism *</label>
-              <Input placeholder="Ali" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
+              <label className="text-sm text-muted-foreground">{tx("Ism *")}</label>
+              <Input placeholder={tx("Ali")} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
             </div>
             <div className="space-y-1">
-              <label className="text-sm text-muted-foreground">Familya</label>
-              <Input placeholder="Valiyev" value={form.surname} onChange={e => setForm({ ...form, surname: e.target.value })} />
+              <label className="text-sm text-muted-foreground">{tx("Familya")}</label>
+              <Input placeholder={tx("Valiyev")} value={form.surname} onChange={e => setForm({ ...form, surname: e.target.value })} />
             </div>
             <div className="space-y-1">
-              <label className="text-sm text-muted-foreground">Guruh</label>
-              <Input placeholder="Frontend N12" list="mx-groups" value={form.group} onChange={e => setForm({ ...form, group: e.target.value })} />
+              <label className="text-sm text-muted-foreground">{tx("Guruh")}</label>
+              <Input placeholder={tx("Frontend N12")} list="mx-groups" value={form.group} onChange={e => setForm({ ...form, group: e.target.value })} />
               <datalist id="mx-groups">{groupOptions.map(g => <option key={g} value={g} />)}</datalist>
             </div>
             <div className="space-y-1">
-              <label className="text-sm text-muted-foreground">Mahsulot *</label>
+              <label className="text-sm text-muted-foreground">{tx("Mahsulot *")}</label>
               <select className={selectCls} value={form.item} onChange={e => setForm({ ...form, item: e.target.value })}>
-                <option value="">Tanlang</option>
+                <option value="">{tx("Tanlang")}</option>
                 {ITEM_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                <option value="__other">➕ Boshqa...</option>
+                <option value="__other">{tx("➕ Boshqa...")}</option>
               </select>
               {form.item === '__other' && (
-                <Input className="mt-2" placeholder="Mahsulot nomi" value={form.customItem} onChange={e => setForm({ ...form, customItem: e.target.value })} />
+                <Input className="mt-2" placeholder={tx("Mahsulot nomi")} value={form.customItem} onChange={e => setForm({ ...form, customItem: e.target.value })} />
               )}
             </div>
             <div className="space-y-1">
-              <label className="text-sm text-muted-foreground">Summa *</label>
+              <label className="text-sm text-muted-foreground">{tx("Summa *")}</label>
               <Input type="number" min={0} placeholder="50000" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} />
             </div>
             {isSuperAdmin && !branchFilter && !editingId && branches.length > 0 ? (
               <div className="space-y-1">
-                <label className="text-sm text-muted-foreground">Filial</label>
+                <label className="text-sm text-muted-foreground">{tx("Filial")}</label>
                 <select className={selectCls} value={form.branch_id} onChange={e => setForm({ ...form, branch_id: e.target.value })}>
-                  <option value="">{branches.find(b => b.is_main)?.name || 'Asosiy filial'}</option>
+                  <option value="">{branches.find(b => b.is_main)?.name || tx("Asosiy filial")}</option>
                   {branches.filter(b => !b.is_main).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
                 </select>
               </div>
@@ -487,17 +489,17 @@ export default function BooksPage() {
               <div className="hidden md:block" />
             )}
             <div className="space-y-1 md:col-span-2">
-              <label className="text-sm text-muted-foreground">Izoh</label>
-              <Input placeholder="Qo‘shimcha ma’lumot..." value={form.comment} onChange={e => setForm({ ...form, comment: e.target.value })} />
+              <label className="text-sm text-muted-foreground">{tx("Izoh")}</label>
+              <Input placeholder={tx("Qo‘shimcha ma’lumot...")} value={form.comment} onChange={e => setForm({ ...form, comment: e.target.value })} />
             </div>
           </div>
 
           <div className="flex flex-col md:flex-row gap-3">
             <Button className="w-full md:w-auto" disabled={saving} onClick={editingId ? handleUpdate : handleSubmit}>
-              {saving ? 'Saqlanmoqda...' : editingId ? 'Update' : 'Saqlash'}
+              {saving ? tx("Saqlanmoqda...") : editingId ? tx("Update") : tx("Saqlash")}
             </Button>
             {editingId && (
-              <Button variant="outline" onClick={resetForm}>Bekor qilish</Button>
+              <Button variant="outline" onClick={resetForm}>{tx("Bekor qilish")}</Button>
             )}
           </div>
         </div>
@@ -505,8 +507,8 @@ export default function BooksPage() {
 
       <Tabs defaultValue="sales">
         <TabsList className="rounded-xl">
-          <TabsTrigger value="sales">📊 Sotuvlar ({filtered.length})</TabsTrigger>
-          <TabsTrigger value="students"><Users className="h-4 w-4 mr-1" /> O‘quvchilar ({students.length})</TabsTrigger>
+          <TabsTrigger value="sales">{tx("📊 Sotuvlar (")}{filtered.length})</TabsTrigger>
+          <TabsTrigger value="students"><Users className="h-4 w-4 mr-1" /> {tx("O‘quvchilar (")}{students.length})</TabsTrigger>
         </TabsList>
 
         {/* ---------------- SOTUVLAR ---------------- */}
@@ -517,14 +519,14 @@ export default function BooksPage() {
               <table className="w-full text-sm">
                 <thead className="bg-muted/60 text-left">
                   <tr>
-                    <th className="p-3">Ism</th>
-                    <th className="p-3">Guruh</th>
-                    <th className="p-3">Narsa</th>
-                    <th className="p-3">Summa</th>
-                    <th className="p-3">Izoh</th>
-                    {isSuperAdmin && !branchFilter && <th className="p-3">Filial</th>}
-                    <th className="p-3">Sana</th>
-                    {canManage && <th className="p-3 text-right">Action</th>}
+                    <th className="p-3">{tx("Ism")}</th>
+                    <th className="p-3">{tx("Guruh")}</th>
+                    <th className="p-3">{tx("Narsa")}</th>
+                    <th className="p-3">{tx("Summa")}</th>
+                    <th className="p-3">{tx("Izoh")}</th>
+                    {isSuperAdmin && !branchFilter && <th className="p-3">{tx("Filial")}</th>}
+                    <th className="p-3">{tx("Sana")}</th>
+                    {canManage && <th className="p-3 text-right">{tx("Action")}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -533,19 +535,19 @@ export default function BooksPage() {
                       <tr key={i} className="border-t"><td colSpan={8} className="p-3"><Skeleton className="h-6" /></td></tr>
                     ))}
                   {!loading && pageRows.length === 0 && (
-                    <tr><td colSpan={8} className="p-10 text-center text-muted-foreground">Hech narsa topilmadi</td></tr>
+                    <tr><td colSpan={8} className="p-10 text-center text-muted-foreground">{tx("Hech narsa topilmadi")}</td></tr>
                   )}
                   {!loading &&
                     pageRows.map(item => (
                       <tr key={item.id} className={cn('border-t hover:bg-muted/30', editingId === item.id && 'bg-blue-500/5')}>
                         <td className="p-3 font-medium">
-                          <button className="hover:underline text-left" onClick={() => setSearch(fullName(item))} title="Shu o‘quvchi xaridlari">
+                          <button className="hover:underline text-left" onClick={() => setSearch(fullName(item))} title={tx("Shu o‘quvchi xaridlari")}>
                             {fullName(item)}
                           </button>
                         </td>
                         <td className="p-3">
                           {item.group_name ? (
-                            <button onClick={() => setGroupFilter(item.group_name)} title="Guruh bo‘yicha filtr">
+                            <button onClick={() => setGroupFilter(item.group_name)} title={tx("Guruh bo‘yicha filtr")}>
                               <Badge variant="outline">{item.group_name}</Badge>
                             </button>
                           ) : '—'}
@@ -558,10 +560,10 @@ export default function BooksPage() {
                         {canManage && (
                           <td className="p-3">
                             <div className="flex justify-end gap-1">
-                              <Button size="icon" variant="ghost" onClick={() => handleEdit(item)} title="Tahrirlash">
+                              <Button size="icon" variant="ghost" onClick={() => handleEdit(item)} title={tx("Tahrirlash")}>
                                 <Pencil className="h-4 w-4 text-blue-600" />
                               </Button>
-                              <Button size="icon" variant="ghost" onClick={() => setToDelete(item)} title="O‘chirish">
+                              <Button size="icon" variant="ghost" onClick={() => setToDelete(item)} title={tx("O‘chirish")}>
                                 <Trash2 className="h-4 w-4 text-red-600" />
                               </Button>
                             </div>
@@ -575,7 +577,7 @@ export default function BooksPage() {
 
             {/* 📱 MOBILE */}
             <div className="md:hidden space-y-3 p-3">
-              {!loading && pageRows.length === 0 && <p className="py-8 text-center text-muted-foreground">Hech narsa topilmadi</p>}
+              {!loading && pageRows.length === 0 && <p className="py-8 text-center text-muted-foreground">{tx("Hech narsa topilmadi")}</p>}
               {pageRows.map(item => (
                 <div key={item.id} className="border rounded-xl p-3 shadow-sm">
                   <div className="flex justify-between gap-2">
@@ -587,8 +589,8 @@ export default function BooksPage() {
                   <p className="text-xs text-muted-foreground mt-1">{new Date(item.created_at).toLocaleString()}</p>
                   {canManage && (
                     <div className="flex gap-2 mt-2">
-                      <Button size="sm" variant="outline" onClick={() => handleEdit(item)}>Edit</Button>
-                      <Button size="sm" variant="outline" className="text-red-600" onClick={() => setToDelete(item)}>Delete</Button>
+                      <Button size="sm" variant="outline" onClick={() => handleEdit(item)}>{tx("Edit")}</Button>
+                      <Button size="sm" variant="outline" className="text-red-600" onClick={() => setToDelete(item)}>{tx("Delete")}</Button>
                     </div>
                   )}
                 </div>
@@ -622,24 +624,24 @@ export default function BooksPage() {
               <table className="w-full text-sm">
                 <thead className="bg-muted/60 text-left">
                   <tr>
-                    <th className="p-3">O‘quvchi</th>
-                    <th className="p-3">Guruh</th>
-                    <th className="p-3">Xaridlar</th>
-                    <th className="p-3">Mahsulotlar</th>
-                    <th className="p-3">Jami summa</th>
-                    <th className="p-3">Oxirgi xarid</th>
+                    <th className="p-3">{tx("O‘quvchi")}</th>
+                    <th className="p-3">{tx("Guruh")}</th>
+                    <th className="p-3">{tx("Xaridlar")}</th>
+                    <th className="p-3">{tx("Mahsulotlar")}</th>
+                    <th className="p-3">{tx("Jami summa")}</th>
+                    <th className="p-3">{tx("Oxirgi xarid")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {!loading && students.length === 0 && (
-                    <tr><td colSpan={6} className="p-10 text-center text-muted-foreground">O‘quvchi topilmadi</td></tr>
+                    <tr><td colSpan={6} className="p-10 text-center text-muted-foreground">{tx("O‘quvchi topilmadi")}</td></tr>
                   )}
                   {students.slice(0, 200).map(s => (
                     <tr
                       key={s.key}
                       className="border-t hover:bg-muted/30 cursor-pointer"
                       onClick={() => setSearch(s.name)}
-                      title="Shu o‘quvchi sotuvlarini ko‘rish"
+                      title={tx("Shu o‘quvchi sotuvlarini ko‘rish")}
                     >
                       <td className="p-3 font-medium">{s.name || '—'}</td>
                       <td className="p-3">{s.group ? <Badge variant="outline">{s.group}</Badge> : '—'}</td>
@@ -659,7 +661,7 @@ export default function BooksPage() {
               </table>
             </div>
             {students.length > 200 && (
-              <p className="border-t p-3 text-center text-xs text-muted-foreground">Birinchi 200 ta ko‘rsatildi — qidiruvdan foydalaning</p>
+              <p className="border-t p-3 text-center text-xs text-muted-foreground">{tx("Birinchi 200 ta ko‘rsatildi — qidiruvdan foydalaning")}</p>
             )}
           </div>
         </TabsContent>
@@ -668,15 +670,15 @@ export default function BooksPage() {
       <AlertDialog open={!!toDelete} onOpenChange={o => !o && setToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Sotuvni o‘chirasizmi?</AlertDialogTitle>
+            <AlertDialogTitle>{tx("Sotuvni o‘chirasizmi?")}</AlertDialogTitle>
             <AlertDialogDescription>
               {toDelete && `${fullName(toDelete)} — ${toDelete.item_name}, ${money(toDelete.amount)}`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Bekor qilish</AlertDialogCancel>
+            <AlertDialogCancel>{tx("Bekor qilish")}</AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete} className="bg-destructive text-white hover:bg-destructive/90">
-              O‘chirish
+              {tx("O‘chirish")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

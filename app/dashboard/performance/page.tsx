@@ -28,6 +28,7 @@ import {
 } from 'recharts'
 import { ArrowUpRight, ArrowDownRight, Users, TrendingUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { tx, uiLocale, useLang } from '@/lib/i18n'
 
 interface EmployeeDetail {
   id: string
@@ -42,6 +43,7 @@ interface EmployeeDetail {
 }
 
 export default function PerformanceAnalyticsPage() {
+  useLang()
   const t = useTranslations()
   const { user, employees, getEmployeePerformanceData, getEmployeeAttendance, tasks } = useStore()
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeDetail | null>(null)
@@ -56,7 +58,7 @@ export default function PerformanceAnalyticsPage() {
       <div className="flex items-center justify-center h-screen">
         <Card className="p-8">
           <p className="text-muted-foreground">
-            Bu sahifa faqat direktori va CTO uchun
+            {tx("Bu sahifa faqat direktori va CTO uchun")}
           </p>
         </Card>
       </div>
@@ -82,9 +84,9 @@ export default function PerformanceAnalyticsPage() {
   }))
 
   const statusDistribution = [
-    { name: "Zo'r ishlayapti", value: excellentCount, color: '#10b981' },
-    { name: "O'rtacha", value: averageCount, color: '#f59e0b' },
-    { name: 'Sust ishlayapti', value: poorCount, color: '#ef4444' },
+    { name: tx("Zo'r ishlayapti"), value: excellentCount, color: '#10b981' },
+    { name: tx("O'rtacha"), value: averageCount, color: '#f59e0b' },
+    { name: tx("Sust ishlayapti"), value: poorCount, color: '#ef4444' },
   ]
 
   const kpiTrendData = [
@@ -110,13 +112,13 @@ export default function PerformanceAnalyticsPage() {
   const getStatusLabel = (status?: string) => {
     switch (status) {
       case 'excellent':
-        return "Zo'r ishlayapti"
+        return tx("Zo'r ishlayapti")
       case 'average':
-        return "O'rtacha"
+        return tx("O'rtacha")
       case 'poor':
-        return 'Sust ishlayapti'
+        return tx("Sust ishlayapti")
       default:
-        return 'Noma\'lum'
+        return tx("Noma'lum")
     }
   }
 
@@ -138,8 +140,8 @@ export default function PerformanceAnalyticsPage() {
     <div className="space-y-6 pb-8">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold text-foreground">Xodimlar samaradorligi</h1>
-        <p className="text-muted-foreground mt-2">Haqiqiy vaqt tahlili va ishlari kuzatish</p>
+        <h1 className="text-3xl font-bold text-foreground">{tx("Xodimlar samaradorligi")}</h1>
+        <p className="text-muted-foreground mt-2">{tx("Haqiqiy vaqt tahlili va ishlari kuzatish")}</p>
       </div>
 
       {/* KPI Cards */}
@@ -148,7 +150,7 @@ export default function PerformanceAnalyticsPage() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground mb-1">Umumiy samaradorlik</p>
+                <p className="text-sm text-muted-foreground mb-1">{tx("Umumiy samaradorlik")}</p>
                 <p className="text-3xl font-bold text-foreground">{avgPerformance}%</p>
               </div>
               <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
@@ -162,7 +164,7 @@ export default function PerformanceAnalyticsPage() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground mb-1">Zo&apos;r ishlayapti</p>
+                <p className="text-sm text-muted-foreground mb-1">{tx("Zo'r ishlayapti")}</p>
                 <p className="text-3xl font-bold text-green-600">{excellentCount}</p>
               </div>
               <div className="w-12 h-12 bg-green-500/10 rounded-lg flex items-center justify-center">
@@ -176,7 +178,7 @@ export default function PerformanceAnalyticsPage() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground mb-1">O&apos;rtacha</p>
+                <p className="text-sm text-muted-foreground mb-1">{tx("O'rtacha")}</p>
                 <p className="text-3xl font-bold text-yellow-600">{averageCount}</p>
               </div>
               <div className="w-12 h-12 bg-yellow-500/10 rounded-lg flex items-center justify-center">
@@ -190,7 +192,7 @@ export default function PerformanceAnalyticsPage() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground mb-1">Sust ishlayapti</p>
+                <p className="text-sm text-muted-foreground mb-1">{tx("Sust ishlayapti")}</p>
                 <p className="text-3xl font-bold text-red-600">{poorCount}</p>
               </div>
               <div className="w-12 h-12 bg-red-500/10 rounded-lg flex items-center justify-center">
@@ -206,7 +208,7 @@ export default function PerformanceAnalyticsPage() {
         {/* Performance Bar Chart */}
         <Card className="border border-primary/10 shadow-lg">
           <CardHeader>
-            <CardTitle className="text-lg">Xodimlar samaradorligi</CardTitle>
+            <CardTitle className="text-lg">{tx("Xodimlar samaradorligi")}</CardTitle>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
@@ -231,7 +233,7 @@ export default function PerformanceAnalyticsPage() {
         {/* Status Distribution Pie Chart */}
         <Card className="border border-primary/10 shadow-lg">
           <CardHeader>
-            <CardTitle className="text-lg">Xodimlar holati</CardTitle>
+            <CardTitle className="text-lg">{tx("Xodimlar holati")}</CardTitle>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
@@ -265,7 +267,7 @@ export default function PerformanceAnalyticsPage() {
       {/* KPI Trend Chart */}
       <Card className="border border-primary/10 shadow-lg">
         <CardHeader>
-          <CardTitle className="text-lg">Samaradorlik tendensiyasi</CardTitle>
+          <CardTitle className="text-lg">{tx("Samaradorlik tendensiyasi")}</CardTitle>
         </CardHeader>
         <CardContent>
           <ResponsiveContainer width="100%" height={250}>
@@ -303,9 +305,9 @@ export default function PerformanceAnalyticsPage() {
       <Card className="border border-primary/10 shadow-lg">
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle className="text-lg">Xodimlar jadval</CardTitle>
+            <CardTitle className="text-lg">{tx("Xodimlar jadval")}</CardTitle>
             <Input
-              placeholder="Xodimni qidirish..."
+              placeholder={tx("Xodimni qidirish...")}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-48"
@@ -317,14 +319,14 @@ export default function PerformanceAnalyticsPage() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border">
-                  <th className="text-left py-3 px-4 text-sm font-semibold text-foreground">Ism</th>
-                  <th className="text-left py-3 px-4 text-sm font-semibold text-foreground">Lavozim</th>
-                  <th className="text-center py-3 px-4 text-sm font-semibold text-foreground">KPI %</th>
-                  <th className="text-center py-3 px-4 text-sm font-semibold text-foreground">Samaradorlik %</th>
-                  <th className="text-center py-3 px-4 text-sm font-semibold text-foreground">Holat</th>
-                  <th className="text-center py-3 px-4 text-sm font-semibold text-foreground">Vazifalar</th>
-                  <th className="text-center py-3 px-4 text-sm font-semibold text-foreground">Kechikishlar</th>
-                  <th className="text-left py-3 px-4 text-sm font-semibold text-foreground">Amallar</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold text-foreground">{tx("Ism")}</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold text-foreground">{tx("Lavozim")}</th>
+                  <th className="text-center py-3 px-4 text-sm font-semibold text-foreground">{tx("KPI %")}</th>
+                  <th className="text-center py-3 px-4 text-sm font-semibold text-foreground">{tx("Samaradorlik %")}</th>
+                  <th className="text-center py-3 px-4 text-sm font-semibold text-foreground">{tx("Holat")}</th>
+                  <th className="text-center py-3 px-4 text-sm font-semibold text-foreground">{tx("Vazifalar")}</th>
+                  <th className="text-center py-3 px-4 text-sm font-semibold text-foreground">{tx("Kechikishlar")}</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold text-foreground">{tx("Amallar")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -369,7 +371,7 @@ export default function PerformanceAnalyticsPage() {
                         size="sm"
                         className="text-xs"
                       >
-                        Tafsilot
+                        {tx("Tafsilot")}
                       </Button>
                     </td>
                   </tr>
@@ -394,7 +396,7 @@ export default function PerformanceAnalyticsPage() {
                 variant="outline"
                 size="sm"
               >
-                Yopish
+                {tx("Yopish")}
               </Button>
             </div>
           </CardHeader>
@@ -402,18 +404,18 @@ export default function PerformanceAnalyticsPage() {
             {/* Performance Overview */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="bg-primary/5 rounded-xl p-4 border border-primary/10">
-                <p className="text-xs text-muted-foreground mb-2">Umumiy samaradorlik</p>
+                <p className="text-xs text-muted-foreground mb-2">{tx("Umumiy samaradorlik")}</p>
                 <p className="text-3xl font-bold text-foreground">{selectedEmployee.performance}%</p>
                 <Badge className={cn('mt-3 border', getStatusColor(selectedEmployee.status))}>
                   {getStatusLabel(selectedEmployee.status)}
                 </Badge>
               </div>
               <div className="bg-blue-500/5 rounded-xl p-4 border border-blue-500/10">
-                <p className="text-xs text-muted-foreground mb-2">Oylik KPI</p>
+                <p className="text-xs text-muted-foreground mb-2">{tx("Oylik KPI")}</p>
                 <p className="text-3xl font-bold text-foreground">{selectedEmployee.kpiMonthly}%</p>
               </div>
               <div className="bg-purple-500/5 rounded-xl p-4 border border-purple-500/10">
-                <p className="text-xs text-muted-foreground mb-2">Vazifa bajarish</p>
+                <p className="text-xs text-muted-foreground mb-2">{tx("Vazifa bajarish")}</p>
                 <p className="text-3xl font-bold text-foreground">
                   {selectedEmployee.tasksCompleted}/{selectedEmployee.tasksCompleted + selectedEmployee.tasksPending}
                 </p>
@@ -423,24 +425,24 @@ export default function PerformanceAnalyticsPage() {
             {/* Detailed Stats */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="bg-secondary/50 rounded-xl p-4">
-                <h4 className="font-semibold text-foreground mb-3">Vazifalar</h4>
+                <h4 className="font-semibold text-foreground mb-3">{tx("Vazifalar")}</h4>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Tugallandi:</span>
+                    <span className="text-muted-foreground">{tx("Tugallandi:")}</span>
                     <span className="font-semibold text-green-600">{selectedEmployee.tasksCompleted}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Kutilyapti:</span>
+                    <span className="text-muted-foreground">{tx("Kutilyapti:")}</span>
                     <span className="font-semibold text-yellow-600">{selectedEmployee.tasksPending}</span>
                   </div>
                 </div>
               </div>
 
               <div className="bg-secondary/50 rounded-xl p-4">
-                <h4 className="font-semibold text-foreground mb-3">Davom-asosiy</h4>
+                <h4 className="font-semibold text-foreground mb-3">{tx("Davom-asosiy")}</h4>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Kechikishlar:</span>
+                    <span className="text-muted-foreground">{tx("Kechikishlar:")}</span>
                     <span className={cn('font-semibold', selectedEmployee.lateCheckIns > 0 ? 'text-red-600' : 'text-green-600')}>
                       {selectedEmployee.lateCheckIns}
                     </span>

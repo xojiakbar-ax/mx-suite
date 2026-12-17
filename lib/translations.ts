@@ -1,4 +1,4 @@
-export type Language = 'uz' | 'en'
+export type Language = 'uz' | 'ru' | 'en'
 
 
 export const translations = {
@@ -472,6 +472,247 @@ export const translations = {
       loading: 'Loading...',
       profile: 'Profile',
       settings: 'Settings',
+    },
+  },
+  ru: {
+    // Common
+    appName: 'MX SUITE',
+    login: 'Войти',
+    logout: 'Выйти',
+    save: 'Сохранить',
+    cancel: 'Отмена',
+    delete: 'Удалить',
+    edit: 'Изменить',
+    add: 'Добавить',
+    search: 'Поиск',
+    filter: 'Фильтр',
+    all: 'Все',
+    today: 'Сегодня',
+    week: 'Неделя',
+    month: 'Месяц',
+    year: 'Год',
+
+    // Auth
+    phoneNumber: 'Номер телефона',
+    password: 'Пароль',
+    forgotPassword: 'Забыли пароль?',
+    loginTitle: 'Вход в систему',
+    loginSubtitle: 'Управляйте своим учебным центром',
+    invalidCredentials: 'Неверный номер телефона или пароль',
+
+    // Dashboard
+    dashboard: 'Главная',
+    overview: 'Обзор',
+    welcomeBack: 'Добро пожаловать',
+
+    // Check-in
+    checkIn: 'Начать работу',
+    checkOut: 'Завершить работу',
+    checkInRequired: "Нажмите «Начать работу», чтобы начать",
+    workStarted: 'Работа начата',
+    workEnded: 'Работа завершена',
+    lateArrival: 'Опоздание',
+    penalty: 'Штраф',
+
+    // Roles
+    director: 'Директор',
+    cto: 'CTO',
+    academicManager: 'Академический менеджер',
+    marketingManager: 'Маркетинг-менеджер',
+    administrator: 'Администратор',
+
+    // Navigation
+    employees: 'Сотрудники',
+    students: 'Студенты',
+    teachers: 'Преподаватели',
+    groups: 'Группы',
+    schedule: 'Расписание',
+    payments: 'Платежи',
+    leads: 'Лиды',
+    campaigns: 'Кампании',
+    tasks: 'Задачи',
+    kpi: 'KPI',
+    salary: 'Зарплата',
+    budget: 'Бюджет',
+    support: 'Поддержка',
+    notifications: 'Уведомления',
+    settings: 'Настройки',
+    reports: 'Отчёты',
+    crm: 'CRM',
+
+    // Tasks
+    taskStatus: {
+      pending: 'Ожидает',
+      inProgress: 'В работе',
+      completed: 'Выполнено',
+    },
+    addTask: 'Добавить задачу',
+    taskTitle: 'Название задачи',
+    taskDescription: 'Описание',
+    taskDeadline: 'Срок',
+    dailyTasks: 'Ежедневные задачи',
+    weeklyTasks: 'Еженедельные задачи',
+    monthlyTasks: 'Ежемесячные задачи',
+    progress: 'Прогресс',
+
+    // KPI
+    kpiScore: 'Оценка KPI',
+    dailyKpi: 'Дневной KPI',
+    weeklyKpi: 'Недельный KPI',
+    monthlyKpi: 'Месячный KPI',
+    performance: 'Эффективность',
+
+    // Salary
+    baseSalary: 'Оклад',
+    penalties: 'Штрафы',
+    bonuses: 'Бонусы',
+    totalSalary: 'Итого зарплата',
+
+    // Budget
+    monthlyBudget: 'Месячный бюджет',
+    remaining: 'Остаток',
+    spent: 'Потрачено',
+    requestMoney: 'Запросить деньги',
+    requestAmount: 'Сумма',
+    requestNote: 'Примечание',
+    approved: 'Одобрено',
+    rejected: 'Отклонено',
+    pendingApproval: 'Ожидает одобрения',
+
+    // Support
+    newIssue: 'Новая проблема',
+    issueTitle: 'Название проблемы',
+    issueDescription: 'Описание',
+    attachFile: 'Прикрепить файл',
+    issueStatus: {
+      pending: 'Ожидает',
+      inProgress: 'В работе',
+      resolved: 'Решено',
+    },
+
+    // Reminders
+    reminders: 'Напоминания',
+    workWithLeads: 'Поработайте с лидами сегодня',
+    checkStudentResults: 'Проверьте результаты студентов',
+    reviewTeachers: 'Оцените преподавателей',
+    checkPayments: 'Проверьте платежи',
+
+    // Stats
+    totalStudents: 'Всего студентов',
+    totalTeachers: 'Всего преподавателей',
+    totalGroups: 'Всего групп',
+    totalLeads: 'Всего лидов',
+    activeStudents: 'Активные студенты',
+    newLeads: 'Новые лиды',
+    monthlyRevenue: 'Месячный доход',
+    conversionRate: 'Конверсия',
+
+    // Time
+    hours: 'часов',
+    minutes: 'минут',
+
+    // Theme
+    lightMode: 'Светлая',
+    darkMode: 'Тёмная',
+
+    // Language
+    language: 'Язык',
+    uzbek: "O'zbekcha",
+    english: 'English',
+
+    // Profile
+    profile: 'Профиль',
+    manageYourAccount: 'Управление аккаунтом',
+    name: 'Имя',
+    enterName: 'Введите имя',
+    phone: 'Телефон',
+    enterPhone: 'Введите номер телефона',
+    email: 'Email',
+    enterEmail: 'Введите email',
+    oldPassword: 'Старый пароль',
+    enterOldPassword: 'Введите старый пароль',
+    newPassword: 'Новый пароль',
+    enterNewPassword: 'Введите новый пароль',
+    confirmPassword: 'Подтвердите пароль',
+    confirmNewPassword: 'Подтвердите новый пароль',
+    changePassword: 'Сменить пароль',
+    resetPassword: 'Сбросить пароль',
+    updateSuccess: 'Профиль обновлён',
+    passwordChangedSuccess: 'Пароль изменён',
+    passwordMismatch: 'Пароли не совпадают',
+    passwordTooShort: 'Пароль должен быть не короче 6 символов',
+    wrongOldPassword: 'Старый пароль неверный',
+    forgotPasswordInfo: 'Если вы забыли пароль, обратитесь к администратору, чтобы установить новый.',
+
+    // Settings
+    customizeExperience: 'Настройте систему под себя',
+    theme: 'Тема',
+    darkModeActive: 'Включена тёмная тема',
+    lightModeActive: 'Включена светлая тема',
+    switchToLight: 'Светлая тема',
+    switchToDark: 'Тёмная тема',
+    notificationsEnabled: 'Уведомления включены',
+    notificationsDisabled: 'Уведомления выключены',
+    enable: 'Включить',
+    disable: 'Выключить',
+    notificationType: 'Типы уведомлений',
+    checkInNotification: 'Уведомления о приходе',
+    budgetNotification: 'Уведомления о бюджете',
+    supportNotification: 'Уведомления поддержки',
+    taskNotification: 'Уведомления о задачах',
+    privacySecurity: 'Конфиденциальность и безопасность',
+    viewPrivacyPolicy: 'Политика конфиденциальности',
+    viewTermsOfService: 'Условия использования',
+    deleteAccount: 'Удалить аккаунт',
+    about: 'О платформе',
+    educationCenterManagement: 'Управление учебным центром',
+
+    // Performance Analytics
+    employeePerformance: 'Эффективность сотрудников',
+    performanceAnalytics: 'Аналитика эффективности',
+    overallPerformance: 'Общая эффективность',
+    taskCompletionRate: 'Выполнение задач',
+    performanceStatus: 'Статус эффективности',
+    excellent: 'Отлично',
+    average: 'Средне',
+    poor: 'Слабо',
+    attendance: 'Посещаемость',
+    lateArrivals: 'Опоздания',
+    onTime: 'Вовремя',
+    tasksCompleted: 'Выполненные задачи',
+    tasksPending: 'Ожидающие задачи',
+    kpiTrend: 'Динамика KPI',
+    employeeDetails: 'Данные сотрудника',
+    performanceDetails: 'Детали эффективности',
+    attendanceHistory: 'История посещаемости',
+    salaryBreakdown: 'Расчёт зарплаты',
+
+    // Validation
+    validation: {
+      required: 'Обязательное поле',
+      invalidEmail: 'Неверный email',
+      minLength: 'Минимум {min} символов',
+    },
+
+    // Common additions
+    loading: 'Загрузка...',
+    error: 'Ошибка',
+    success: 'Успешно',
+    warning: 'Внимание',
+    new: 'новых',
+    markAllAsRead: 'Отметить все как прочитанные',
+    noNotifications: 'Нет уведомлений',
+    viewDetails: 'Подробнее',
+    viewAll: 'Смотреть все',
+    common: {
+      new: 'новых',
+      markAllAsRead: 'Отметить все как прочитанные',
+      noNotifications: 'Нет уведомлений',
+      viewDetails: 'Подробнее',
+      viewAll: 'Смотреть все',
+      loading: 'Загрузка...',
+      profile: 'Профиль',
+      settings: 'Настройки',
     },
   },
   required: 'Majburiy maydon',

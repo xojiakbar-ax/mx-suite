@@ -4,12 +4,15 @@ import { Building2 } from 'lucide-react'
 import { useAccess } from '@/lib/access-store'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { useT } from '@/lib/i18n'
 
 /**
  * Director/CTO uchun filial tanlagich. Boshqa xodimlarga faqat o'z filiali ko'rinadi.
  */
 export function BranchSwitcher({ className }: { className?: string }) {
   const { isSuperAdmin, branches, activeBranchId, setActiveBranch, branchesEnabled, profile, branchName } = useAccess()
+
+  const { t } = useT()
 
   if (!branchesEnabled || branches.length === 0) return null
 
@@ -27,15 +30,15 @@ export function BranchSwitcher({ className }: { className?: string }) {
       <SelectTrigger className={cn('h-9 w-[150px] sm:w-[200px] rounded-xl', className)}>
         <div className="flex items-center gap-2 min-w-0">
           <Building2 className="w-4 h-4 text-primary flex-shrink-0" />
-          <SelectValue placeholder="Filial" />
+          <SelectValue placeholder={t('branch.placeholder')} />
         </div>
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="all">Barcha filiallar</SelectItem>
+        <SelectItem value="all">{t('branch.all')}</SelectItem>
         {branches.map(b => (
           <SelectItem key={b.id} value={b.id}>
             {b.name}
-            {b.is_active === false ? ' (nofaol)' : ''}
+            {b.is_active === false ? ` ${t('branch.inactive')}` : ''}
           </SelectItem>
         ))}
       </SelectContent>

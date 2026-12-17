@@ -25,13 +25,13 @@ export function ReminderCard() {
         <div className="w-10 h-10 bg-accent/20 rounded-xl flex items-center justify-center">
           <Lightbulb className="w-5 h-5 text-accent" />
         </div>
-        <h3 className="font-semibold text-foreground">{t.reminders}</h3>
+        <h3 className="font-semibold text-foreground">{t('reminders')}</h3>
       </div>
       <div className="space-y-3">
         {userReminders.map((reminder, index) => (
           <div key={index} className="flex items-center gap-3 text-sm">
             <reminder.icon className="w-4 h-4 text-accent" />
-            <span className="text-foreground">{t[reminder.key]}</span>
+            <span className="text-foreground">{t(reminder.key)}</span>
           </div>
         ))}
       </div>

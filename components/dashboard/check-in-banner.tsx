@@ -7,24 +7,29 @@ import { Button } from '@/components/ui/button'
 import { CameraCheckIn } from './camera-check-in'
 import { Clock, LogOut, AlertTriangle, Camera } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { tx, uiLocale, useLang } from '@/lib/i18n'
+import { useAccess } from '@/lib/access-store'
+import { resolveSchedule, lateMinutesOf } from '@/lib/work-schedule'
 
 export function CheckInBanner() {
+  useLang()
   const t = useTranslations()
   const [showCamera, setShowCamera] = useState(false)
 
   const { todayCheckIn, checkOut, user } = useStore()
+  const access = useAccess()
 
   // ❗ director ko‘rmaydi
   if (user?.role === 'director') return null
+  // Xodimning ish vaqti: shaxsiy → filial → 08:00 (muhlat ham hisobga olinadi)
+  const schedule = resolveSchedule(
+    access.profile as any,
+    access.branches.find(b => String(b.id) === String((access.profile as any)?.branch_id)) || null
+  )
   const lateMinutes = (() => {
     if (!todayCheckIn?.checkInTime) return 0
-
-    const [h, m] = todayCheckIn.checkInTime.split(':').map(Number)
-
-    const checkInTotal = h * 60 + m
-    const deadline = 8 * 60 // 08:00
-
-    return checkInTotal > deadline ? checkInTotal - deadline : 0
+    const late = lateMinutesOf(todayCheckIn.checkInTime, schedule.start)
+    return late > schedule.grace ? late : 0
   })()
   // 🔴 CHECK-IN YO‘Q (SAFE VERSION)
   if (!todayCheckIn) {
@@ -44,7 +49,7 @@ export function CheckInBanner() {
                 </h3>
 
                 <p className="text-sm text-muted-foreground mt-1">
-                  ❗ Avval check-in qiling
+                  {tx("❗ Avval check-in qiling")}
                 </p>
               </div>
             </div>
@@ -84,7 +89,7 @@ export function CheckInBanner() {
             </h3>
 
             <p className="text-sm text-muted-foreground mt-1">
-              Kirish: {todayCheckIn.checkInTime} | Chiqish: {todayCheckIn.checkOutTime}
+              {tx("Kirish:")} {todayCheckIn.checkInTime} {tx("| Chiqish:")} {todayCheckIn.checkOutTime}
             </p>
           </div>
 
@@ -152,13 +157,13 @@ export function CheckInBanner() {
 
             {lateMinutes > 0 && (
               <span className="ml-2 text-sm text-destructive font-medium">
-                ⏱ {lateMinutes} min kechikish
+                ⏱ {lateMinutes} {tx("min kechikish")}
               </span>
             )}
           </h3>
 
           <p className="text-sm text-muted-foreground mt-1">
-            Ish boshlagan vaqt: {todayCheckIn.checkInTime}
+            {tx("Ish boshlagan vaqt:")} {todayCheckIn.checkInTime} · {tx("Ish vaqtingiz:")} {schedule.start}–{schedule.end}
           </p>
         </div>
 

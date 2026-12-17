@@ -1,6 +1,9 @@
 import { createClient } from '@/lib/supabase/server'
 import { getAdminClient, getCheckInColumns, getCaller, resolveBranchScope, errorResponse } from '@/lib/supabase/admin'
 import { hasPermission } from '@/lib/permissions'
+import { resolveSchedule, lateMinutesOf, fineAmount, DEFAULT_LATE_FINE_PERCENT } from '@/lib/work-schedule'
+import { notifyUsers } from '@/lib/notify'
+import { formatMoney } from '@/lib/finance'
 import { NextRequest, NextResponse } from 'next/server'
 
 export const runtime = 'nodejs'
@@ -63,6 +66,18 @@ export async function GET(request: NextRequest) {
     const admin = getAdminClient()
     const cols = await getCheckInColumns(admin)
 
+    // 🔎 ?mine=today — faqat o'zining bugungi check-in'i (sahifa holatini tiklash uchun)
+    if (request.nextUrl.searchParams.get('mine') === 'today') {
+      const { data, error } = await admin
+        .from('check_ins')
+        .select(cols.join(', '))
+        .eq('user_id', caller.id)
+        .eq('check_in_date', tashkentNow().date)
+        .limit(1)
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+      return NextResponse.json({ checkIn: data?.[0] ? mapRow(data[0]) : null })
+    }
+
     let q = admin
       .from('check_ins')
       .select(cols.join(', '))
@@ -100,47 +115,56 @@ export async function POST(request: NextRequest) {
 
     const { date: today, time: checkInTime, hours, minutes } = tashkentNow()
 
-    const { data: existing } = await supabase
+    // Foydalanuvchi tasdiqlangan — profil/jadvalni RLS'dan qat'i nazar o'qish uchun admin klient (bo'lmasa oddiy klient)
+    let db: any = supabase
+    try { db = getAdminClient() } catch { db = supabase }
+
+    // Bugun allaqachon check-in qilinganmi — bor bo'lsa, mavjud yozuv qaytariladi (klient holatini tiklaydi)
+    const alreadyResponse = async () => {
+      const { data: rows } = await db
+        .from('check_ins')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('check_in_date', today)
+        .limit(1)
+      return NextResponse.json(
+        { error: 'Siz bugun allaqachon check-in qilgansiz', already: true, existing: rows?.[0] ? mapRow(rows[0]) : null },
+        { status: 409 }
+      )
+    }
+
+    const { data: existingRows } = await db
       .from('check_ins')
       .select('id')
       .eq('user_id', user.id)
       .eq('check_in_date', today)
-      .maybeSingle()
+      .limit(1)
 
-    if (existing) {
-      return NextResponse.json(
-        { error: 'Siz bugun allaqachon check-in qilgansiz' },
-        { status: 400 }
-      )
+    if (existingRows?.length) {
+      return alreadyResponse()
     }
 
     // 👤 Profil va filial (ish boshlanish vaqti filialga qarab)
-    const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle()
+    const { data: profile } = await db.from('profiles').select('*').eq('id', user.id).maybeSingle()
     const branchId: string | null = profile?.branch_id ?? null
 
-    let startH = 8
-    let startM = 0
-    let grace = 0
+    // Ish vaqti: xodimga alohida belgilangan → filialniki → 08:00
+    let branch: any = null
     if (branchId) {
-      const { data: branch } = await supabase
+      const { data } = await db
         .from('branches')
         .select('work_start_time, late_grace_minutes')
         .eq('id', branchId)
         .maybeSingle()
-      if (branch?.work_start_time) {
-        const [h, m] = String(branch.work_start_time).split(':').map(Number)
-        if (Number.isFinite(h)) startH = h
-        if (Number.isFinite(m)) startM = m
-      }
-      grace = Number(branch?.late_grace_minutes || 0)
+      branch = data
     }
-
-    const lateMinutes = Math.max(0, hours * 60 + minutes - (startH * 60 + startM))
-    const is_late = lateMinutes > grace
+    const schedule = resolveSchedule(profile, branch)
+    const lateMinutes = lateMinutesOf(checkInTime, schedule.start)
+    const is_late = lateMinutes > schedule.grace
 
     const userName = profile?.name || user.user_metadata?.name || user.email || 'User'
 
-    const { data, error } = await insertWithFallback(supabase, {
+    const row = {
       user_id: user.id,
       user_name: userName,
       branch_id: branchId,
@@ -149,19 +173,49 @@ export async function POST(request: NextRequest) {
       check_out_time: null,
       is_late,
       late_minutes: is_late ? lateMinutes : 0,
+      scheduled_start: schedule.start,
+      scheduled_end: schedule.end,
       penalty: 0,
       check_in_image,
       caption: caption || '',
-    })
+    }
+    let { data, error } = await insertWithFallback(supabase, row)
+    // RLS insertni rad etsa — user_id serverda tasdiqlangan, admin klient bilan yoziladi
+    if (error && /row-level security|permission denied/i.test(error.message || '') && db !== supabase) {
+      ;({ data, error } = await insertWithFallback(db, row))
+    }
+
+    // Bir vaqtda 2 ta so'rov kelsa (ikki marta bosish, 2 ta tab) — baza unique cheklovi ikkinchisini to'xtatadi
+    if (error && (error.code === '23505' || /duplicate key|unique constraint/i.test(error.message || ''))) {
+      return alreadyResponse()
+    }
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
 
     const mapped = mapRow(data)
+
+    // ⏰ Kech qoldi va jarima yoqilgan bo'lsa — avtomatik jarima (oklad × foiz)
+    let fine: { percent: number; amount: number | null } | null = null
+    if (is_late && profile?.late_fine_enabled) {
+      fine = await createLateFine({
+        profile,
+        userName,
+        branchId,
+        checkInId: data?.id,
+        date: today,
+        time: checkInTime,
+        start: schedule.start,
+        lateMinutes,
+      })
+    }
     // eski klient kodi bilan moslik uchun ikkala format ham qaytariladi
     return NextResponse.json({
       ...mapped,
+      scheduledStart: schedule.start,
+      scheduledEnd: schedule.end,
+      fine,
       is_late: mapped.isLate,
       check_in_image: mapped.checkInImage,
     })
@@ -181,18 +235,83 @@ export async function PATCH() {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const { date, time } = tashkentNow()
-    const { data, error } = await supabase
+    const checkout = (c: any) => c
       .from('check_ins')
       .update({ check_out_time: time })
       .eq('user_id', user.id)
       .eq('check_in_date', date)
       .select()
       .maybeSingle()
+    let { data, error } = await checkout(supabase)
+    // RLS yozuvni yashirsa — foydalanuvchi tasdiqlangan, admin klient bilan
+    if (!data) {
+      try { ({ data, error } = await checkout(getAdminClient())) } catch {}
+    }
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     if (!data) return NextResponse.json({ error: 'Bugun check-in topilmadi' }, { status: 404 })
     return NextResponse.json(mapRow(data))
   } catch {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+/** Kech qolish jarimasini yozadi va xodimga xabar beradi. Xatolik check-in'ni to'xtatmaydi. */
+async function createLateFine(o: {
+  profile: any
+  userName: string
+  branchId: string | null
+  checkInId?: string | number
+  date: string
+  time: string
+  start: string
+  lateMinutes: number
+}): Promise<{ percent: number; amount: number | null } | null> {
+  try {
+    const admin = getAdminClient()
+    const month = o.date.slice(0, 7)
+    const percentRaw = Number(o.profile?.late_fine_percent)
+    const percent = Number.isFinite(percentRaw) && percentRaw >= 0 ? percentRaw : DEFAULT_LATE_FINE_PERCENT
+    if (percent <= 0) return null
+
+    const { error } = await admin.from('late_fines').insert({
+      user_id: o.profile.id,
+      user_name: o.userName,
+      branch_id: o.branchId != null ? String(o.branchId) : null,
+      check_in_id: o.checkInId != null ? String(o.checkInId) : null,
+      fine_date: o.date,
+      month,
+      scheduled_start: o.start,
+      check_in_time: o.time,
+      late_minutes: o.lateMinutes,
+      percent,
+      status: 'active',
+    })
+    if (error) {
+      if (!/duplicate|unique/i.test(error.message)) console.error('[late_fines]', error.message)
+      return null
+    }
+
+    const { data: salary } = await admin
+      .from('salaries')
+      .select('base_salary')
+      .eq('user_id', o.profile.id)
+      .eq('month', month)
+      .maybeSingle()
+    const amount = salary ? fineAmount(salary.base_salary, percent) : null
+
+    await notifyUsers(admin, [String(o.profile.id)], {
+      type: 'salary',
+      title: '⏰ Kech qolganingiz uchun jarima',
+      message:
+        `${o.date}: ish ${o.start} da boshlanadi, siz ${o.time} da keldingiz (${o.lateMinutes} daq. kech). ` +
+        `Jarima: oylikning ${percent}%` +
+        (amount !== null ? ` — ${formatMoney(amount)}` : " (maosh belgilanganda hisoblanadi)"),
+      link: '/dashboard/salary',
+    })
+    return { percent, amount }
+  } catch (e) {
+    console.error('[late_fines]', e)
+    return null
   }
 }

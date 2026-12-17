@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from 'react'
 import { useStore } from '@/lib/store'
 import { StatCard } from '@/components/dashboard/stat-card'
 import { ReminderCard } from '@/components/dashboard/reminder-card'
+import { TaskDeadlineReminders } from '@/components/dashboard/task-deadline-reminders'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Target, Clock, CheckCircle, TrendingUp } from 'lucide-react'
@@ -16,31 +17,32 @@ import {
   LineChart,
   Line,
 } from 'recharts'
+import { tx, uiLocale, useLang } from '@/lib/i18n'
 
 // ================= DATA =================
 const revenueData = [
-  { month: 'Yan', revenue: 45000000 },
-  { month: 'Fev', revenue: 52000000 },
-  { month: 'Mar', revenue: 48000000 },
-  { month: 'Apr', revenue: 61000000 },
-  { month: 'May', revenue: 55000000 },
-  { month: 'Iyn', revenue: 67000000 },
+  { get month() { return tx("Yan") }, revenue: 45000000 },
+  { get month() { return tx("Fev") }, revenue: 52000000 },
+  { get month() { return tx("Mar") }, revenue: 48000000 },
+  { get month() { return tx("Apr") }, revenue: 61000000 },
+  { get month() { return tx("May") }, revenue: 55000000 },
+  { get month() { return tx("Iyn") }, revenue: 67000000 },
 ]
 
 const leadsData = [
-  { day: 'Dush', leads: 12 },
-  { day: 'Sesh', leads: 19 },
-  { day: 'Chor', leads: 15 },
-  { day: 'Pay', leads: 22 },
-  { day: 'Jum', leads: 18 },
+  { get day() { return tx("Dush") }, leads: 12 },
+  { get day() { return tx("Sesh") }, leads: 19 },
+  { get day() { return tx("Chor") }, leads: 15 },
+  { get day() { return tx("Pay") }, leads: 22 },
+  { get day() { return tx("Jum") }, leads: 18 },
 ]
 
 // ================= HELPERS =================
 const getTaskStatusLabel = (status: string) => {
   const map: any = {
-    pending: 'Kutilmoqda',
-    in_progress: 'Jarayonda',
-    completed: 'Bajarildi',
+    pending: tx("Kutilmoqda"),
+    in_progress: tx("Jarayonda"),
+    completed: tx("Bajarildi"),
   }
   return map[status] || status
 }
@@ -55,6 +57,7 @@ const getTaskStatusColor = (status: string) => {
 }
 // ================= COMPONENT =================
 export default function DashboardPage() {
+  useLang()
   const store = useStore()
   const [loading, setLoading] = useState(true)
 
@@ -81,60 +84,20 @@ export default function DashboardPage() {
     const unsubTasks = subscribeTasks()
     const unsubEmployees = subscribeEmployees()
 
-    // 🔥 SHU MUHIM QATOR
-    checkTaskNotifications()
-
     return () => {
       unsubTasks()
       unsubEmployees()
     }
-  }, [tasks])
-  console.log('employees:', employees)
+    // faqat bir marta: [tasks] bo'lsa fetchTasks → tasks → fetchTasks cheksiz takrorlanardi
+  }, [])
 
+  // 🔥 SHU MUHIM QATOR
   useEffect(() => {
-    const checkDeadlines = () => {
-      const now = Date.now()
-
-      tasks.forEach(task => {
-        if (!task.deadline) return
-        if (task.status === 'completed') return
-
-        const diff = new Date(task.deadline).getTime() - now
-
-        // ❌ SPAMNI OLDINI OLISH
-        const exists = notifications.find(n =>
-          n.message.includes(task.title)
-        )
-        if (exists) return
-
-        // 🔥 DEADLINE YAQIN (24 soat)
-        if (diff > 0 && diff < 1000 * 60 * 60 * 24) {
-          addNotification({
-            type: 'reminder',
-            title: 'Deadline yaqin ⚠️',
-            message: `${task.title} tez orada tugaydi`,
-            link: '/dashboard/tasks'
-          })
-        }
-
-        // 🔥 KECHIKDI
-        if (diff <= 0) {
-          addNotification({
-            type: 'task',
-            title: 'Task kechikdi ❌',
-            message: `${task.title} muddati o‘tdi`,
-            link: '/dashboard/tasks'
-          })
-        }
-      })
-    }
-
-    checkDeadlines()
-
-    const interval = setInterval(checkDeadlines, 1000 * 60 * 60) // har 1 soat
-
-    return () => clearInterval(interval)
+    checkTaskNotifications()
   }, [tasks])
+
+  // ⏰ Muddat eslatmalari serverda yaratiladi va "Bildirishnomalar"ga keladi;
+  // bosh sahifada esa TaskDeadlineReminders kartasi ko'rsatadi.
   // 🔥 ROLE LOGIC
   const visibleTasks = tasks.filter(task => {
     if (user?.role === 'director' || user?.role === 'cto') return true
@@ -169,18 +132,21 @@ export default function DashboardPage() {
     [budgetRequests]
   )
 
-  if (!user) return <div>User topilmadi</div>
+  if (!user) return <div>{tx("User topilmadi")}</div>
 
   // ================= UI =================
   return (
     <div className="space-y-6">
 
+      {/* ⏰ MUDDATI YAQIN VAZIFALAR */}
+      <TaskDeadlineReminders tasks={tasks as any} userId={user.id} isBoss={isBoss} />
+
       {/* STATS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Pending" value={pending} icon={<Clock />} />
-        <StatCard title="Jarayonda" value={progress} icon={<Target />} />
-        <StatCard title="Bajarilgan" value={done} icon={<CheckCircle />} />
-        <StatCard title="Progress" value={`${donePercent}%`} icon={<TrendingUp />} />
+        <StatCard title={tx("Pending")} value={pending} icon={<Clock />} />
+        <StatCard title={tx("Jarayonda")} value={progress} icon={<Target />} />
+        <StatCard title={tx("Bajarilgan")} value={done} icon={<CheckCircle />} />
+        <StatCard title={tx("Progress")} value={`${donePercent}%`} icon={<TrendingUp />} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -190,9 +156,9 @@ export default function DashboardPage() {
 
           <Card className="rounded-2xl shadow-xl border bg-gradient-to-br from-white via-gray-50 to-gray-100 hover:shadow-2xl transition-all duration-300">            <CardHeader>
             <CardTitle className="flex items-center justify-between">
-              Task statistikasi
+              {tx("Task statistikasi")}
               <span className="text-xs text-gray-400">
-                {total} ta task
+                {total} {tx("ta task")}
               </span>
             </CardTitle>
           </CardHeader>
@@ -202,7 +168,7 @@ export default function DashboardPage() {
               {/* Pending */}
               <div>
                 <div className="flex justify-between text-sm">
-                  <span>Pending</span>
+                  <span>{tx("Pending")}</span>
                   <span>{pending}</span>
                 </div>
                 <div className="h-2 bg-gray-200 rounded overflow-hidden">
@@ -215,7 +181,7 @@ export default function DashboardPage() {
               {/* Progress */}
               <div>
                 <div className="flex justify-between text-sm">
-                  <span>Jarayonda</span>
+                  <span>{tx("Jarayonda")}</span>
                   <span>{progress}</span>
                 </div>
                 <div className="h-2 bg-gray-200 rounded overflow-hidden">
@@ -229,7 +195,7 @@ export default function DashboardPage() {
               {/* Done */}
               <div>
                 <div className="flex justify-between text-sm">
-                  <span>Bajarilgan</span>
+                  <span>{tx("Bajarilgan")}</span>
                   <span>{done}</span>
                 </div>
                 <div className="h-2 bg-gray-200 rounded overflow-hidden">
@@ -241,7 +207,7 @@ export default function DashboardPage() {
               {(user?.role === 'director' || user?.role === 'cto') && visibleEmployees.length > 0 && (<div className="mt-6 space-y-3">
 
                 <h4 className="text-sm font-semibold text-gray-500">
-                  Xodimlar statistikasi
+                  {tx("Xodimlar statistikasi")}
                 </h4>
 
                 {visibleEmployees.map((emp: any) => {
@@ -286,7 +252,7 @@ export default function DashboardPage() {
           <ReminderCard />
           <div className="space-y-3">
 
-            <h3 className="font-semibold text-lg">🔔 Bildirishnomalar</h3>
+            <h3 className="font-semibold text-lg">{tx("🔔 Bildirishnomalar")}</h3>
 
             {myNotifications.slice(0, 5).map(n => {
 
@@ -303,7 +269,7 @@ export default function DashboardPage() {
                   className={`p-3 rounded-xl border shadow-sm hover:shadow-md transition ${color}`}
                 >
                   <div className="flex justify-between items-center">
-                    <span className="font-medium">{n.title}</span>
+                    <span className="font-medium">{tx(n.title)}</span>
                   </div>
 
                   <p className="text-sm text-gray-600">

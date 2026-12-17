@@ -10,20 +10,14 @@ import {
   ID_RE,
 } from '@/lib/supabase/admin'
 
+import { resolveSchedule, earlyLeaveMinutesOf, lateMinutesOf, hhmm } from '@/lib/work-schedule'
+
 export const dynamic = 'force-dynamic'
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const MAX_RANGE_DAYS = 93
 /** Check-in qilmaydigan rollar (davomat hisobiga kirmaydi) */
 const EXEMPT_ROLES = ['director']
-
-function lateFromTime(time?: string | null, start = '08:00') {
-  if (!time) return 0
-  const [h, m] = time.split(':').map(Number)
-  const [sh, sm] = start.split(':').map(Number)
-  if (!Number.isFinite(h)) return 0
-  return Math.max(0, h * 60 + (m || 0) - (sh * 60 + (sm || 0)))
-}
 
 function tashkentToday() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date())
@@ -97,8 +91,25 @@ export async function GET(req: Request) {
 
     const bq = admin.from('branches').select('*').order('created_at', { ascending: true })
 
-    const [pRes, checkIns, bRes] = await Promise.all([pq, fetchCheckIns(), bq])
+    // Kech qolish jarimalari (010 ishlamagan bo'lsa — bo'sh)
+    const fq = async () => {
+      let q = admin
+        .from('late_fines')
+        .select('id, user_id, fine_date, percent, status, check_in_id')
+        .gte('fine_date', from)
+        .lte('fine_date', to)
+      if (branch) q = q.eq('branch_id', String(branch))
+      const { data, error } = await q
+      return error ? [] : data || []
+    }
+
+    const [pRes, checkIns, bRes, fines] = await Promise.all([pq, fetchCheckIns(), bq, fq()])
     if (pRes.error) throw new HttpError(500, pRes.error.message)
+
+    const branchById = new Map<string, any>((bRes.data || []).map(b => [String(b.id), b]))
+    const scheduleOf = (p: any) => resolveSchedule(p, p?.branch_id != null ? branchById.get(String(p.branch_id)) : null)
+    const profileById = new Map<string, any>((pRes.data || []).map(p => [String(p.id), p]))
+    const fineByDay = new Map<string, any>(fines.map((f: any) => [`${f.user_id}|${f.fine_date}`, f]))
 
     const employees = (pRes.data || [])
       .filter(p => !EXEMPT_ROLES.includes(p.role) && p.is_active !== false)
@@ -110,12 +121,18 @@ export async function GET(req: Request) {
         branch_id: p.branch_id ?? null,
         avatar_url: p.avatar_url ?? null,
         created_at: p.created_at,
+        ...(() => {
+          const sc = scheduleOf(p)
+          return {
+            work_start: sc.start,
+            work_end: sc.end,
+            schedule_source: sc.source,
+            late_fine_enabled: !!p.late_fine_enabled,
+            late_fine_percent: p.late_fine_percent != null ? Number(p.late_fine_percent) : null,
+          }
+        })(),
       }))
 
-    // late_minutes ustuni bo'lmasa — kelgan vaqt va filial ish boshlanishidan hisoblanadi
-    const profileBranch = new Map<string, string | null>((pRes.data || []).map(p => [p.id, p.branch_id ?? null]))
-    const branchStart = new Map<string, string>((bRes.data || []).map(b => [b.id, String(b.work_start_time || '08:00')]))
-    const startOf = (bid?: string | null) => (bid && branchStart.get(bid)) || '08:00'
 
     const branches = bRes.error
       ? []
@@ -129,7 +146,12 @@ export async function GET(req: Request) {
       canManage: caller.permissions.includes('attendance.manage'),
       branches,
       employees,
-      records: checkIns.map((r: any) => ({
+      records: checkIns.map((r: any) => {
+        const sc = scheduleOf(profileById.get(String(r.user_id)))
+        const start = hhmm(r.scheduled_start) || sc.start
+        const end = hhmm(r.scheduled_end) || sc.end
+        const fine = fineByDay.get(`${r.user_id}|${r.check_in_date}`)
+        return {
         id: r.id,
         user_id: r.user_id,
         user_name: r.user_name,
@@ -138,10 +160,15 @@ export async function GET(req: Request) {
         check_in_time: r.check_in_time,
         check_out_time: r.check_out_time,
         is_late: !!r.is_late,
-        late_minutes: r.late_minutes ?? (r.is_late ? lateFromTime(r.check_in_time, startOf(r.branch_id ?? profileBranch.get(r.user_id))) : 0),
+        late_minutes: r.late_minutes ?? (r.is_late ? lateMinutesOf(r.check_in_time, start) : 0),
         penalty: r.penalty ?? 0,
         caption: r.caption,
-      })),
+        scheduled_start: start,
+        scheduled_end: end,
+        early_leave_minutes: earlyLeaveMinutesOf(r.check_out_time, start, end),
+        fine: fine ? { id: fine.id, percent: Number(fine.percent), status: fine.status } : null,
+        }
+      }),
     })
   } catch (e) {
     return errorResponse(e)
@@ -165,6 +192,8 @@ export async function DELETE(req: Request) {
 
     const { error } = await admin.from('check_ins').delete().eq('id', id)
     if (error) throw new HttpError(400, error.message)
+    // shu check-in uchun yozilgan kech qolish jarimasi ham o'chadi
+    await admin.from('late_fines').delete().eq('check_in_id', String(id))
     return NextResponse.json({ success: true })
   } catch (e) {
     return errorResponse(e)

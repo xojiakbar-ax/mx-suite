@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useStore } from '@/lib/store'
 import { useAccessStore } from '@/lib/access-store'
@@ -10,8 +11,11 @@ import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { GraduationCap, Mail, Lock, AlertCircle, Eye, EyeOff } from 'lucide-react'
+import { tx, uiLocale, useLang } from '@/lib/i18n'
+import { markTabAuthed, clearTabAuth, safeNext } from '@/lib/tab-session'
 
 export default function LoginPage() {
+  useLang()
   const router = useRouter()
   const supabase = createClient()
 
@@ -32,6 +36,7 @@ export default function LoginPage() {
     try {
       // 🧹 eski sessiya qoldig'ini tozalash (Invalid Refresh Token xatosi chiqmasligi uchun)
       await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+      clearTabAuth()
 
       // 🔐 LOGIN
       const { data, error: authError } = await supabase.auth.signInWithPassword({
@@ -40,13 +45,13 @@ export default function LoginPage() {
       })
 
       if (authError) {
-        setError('Email yoki parol noto‘g‘ri')
+        setError(tx("Email yoki parol noto‘g‘ri"))
         setLoading(false)
         return
       }
 
       if (!data.user) {
-        setError('User topilmadi')
+        setError(tx("User topilmadi"))
         setLoading(false)
         return
       }
@@ -61,7 +66,7 @@ export default function LoginPage() {
         .single()
 
       if (profileError || !profile) {
-        setError('Role topilmadi. Admin bilan bog‘laning.')
+        setError(tx("Role topilmadi. Admin bilan bog‘laning."))
         setLoading(false)
         return
       }
@@ -72,7 +77,7 @@ export default function LoginPage() {
 
       if (profile.is_active === false) {
         await supabase.auth.signOut()
-        setError('Akkauntingiz bloklangan. Admin bilan bog‘laning.')
+        setError(tx("Akkauntingiz bloklangan. Admin bilan bog‘laning."))
         setLoading(false)
         return
       }
@@ -86,12 +91,15 @@ export default function LoginPage() {
       })
       useStore.getState().restoreCheckInState()
 
-      // 🚀 HAMMA DASHBOARDGA BORADI
-      router.replace('/dashboard')
+      // 🔐 shu tab uchun kirish tasdiqlandi
+      markTabAuthed(userId)
+
+      // 🚀 havola orqali kelgan bo'lsa — o'sha sahifaga, aks holda dashboardga
+      router.replace(safeNext(new URLSearchParams(window.location.search).get('next')))
 
     } catch (err) {
       console.error(err)
-      setError('Xatolik yuz berdi')
+      setError(tx("Xatolik yuz berdi"))
       setLoading(false)
     }
   }
@@ -109,7 +117,7 @@ export default function LoginPage() {
           </div>
 
           <p className="text-center text-muted-foreground mb-8">
-            Management System
+            {tx("Management System")}
           </p>
 
           {error && (
@@ -122,7 +130,7 @@ export default function LoginPage() {
           <form onSubmit={handleLogin} className="space-y-4">
 
             <div>
-              <label className="text-sm font-medium">Email</label>
+              <label className="text-sm font-medium">{tx("Email")}</label>
               <div className="relative mt-2">
                 <Mail className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
                 <Input
@@ -137,7 +145,7 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="text-sm font-medium">Parol</label>
+              <label className="text-sm font-medium">{tx("Parol")}</label>
               <div className="relative mt-2">
                 <Lock className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
                 <Input
@@ -159,8 +167,14 @@ export default function LoginPage() {
             </div>
 
             <Button type="submit" disabled={loading} className="w-full">
-              {loading ? 'Kirmoqda...' : 'Kirish'}
+              {loading ? tx("Kirmoqda...") : tx("Kirish")}
             </Button>
+
+            <div className="text-center">
+              <Link href="/auth/forgot-password" className="text-sm text-primary hover:underline">
+                {tx("Parolni unutdingizmi?")}
+              </Link>
+            </div>
 
           </form>
         </div>

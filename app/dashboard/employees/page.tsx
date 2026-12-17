@@ -23,19 +23,21 @@ import {
   Wallet,
   Users,
 } from 'lucide-react'
+import { tx, uiLocale, useLang } from '@/lib/i18n'
 
 export default function EmployeesPage() {
+  useLang()
   const t = useTranslations()
   const { employees } = useStore()
   const [searchQuery, setSearchQuery] = useState('')
 
   const getRoleName = (role: string) => {
     const roles: Record<string, string> = {
-      director: t.director,
-      cto: t.cto,
-      academic_manager: t.academicManager,
-      marketing_manager: t.marketingManager,
-      administrator: t.administrator,
+      director: t("director"),
+      cto: t("cto"),
+      academic_manager: t("academicManager"),
+      marketing_manager: t("marketingManager"),
+      administrator: t("administrator"),
     }
     return roles[role] || role
   }
@@ -57,7 +59,7 @@ export default function EmployeesPage() {
   )
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('uz-UZ').format(amount) + " so'm"
+    return new Intl.NumberFormat(uiLocale()).format(amount) + ' ' + tx("so'm")
   }
 
   const calculateTotalSalary = (emp: typeof employees[0]) => {
@@ -70,14 +72,14 @@ export default function EmployeesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">{t.employees}</h1>
-          <p className="text-muted-foreground">Barcha xodimlar ro&apos;yxati</p>
+          <h1 className="text-2xl font-bold text-foreground">{t("employees")}</h1>
+          <p className="text-muted-foreground">{tx("Barcha xodimlar ro'yxati")}</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder={t.search + '...'}
+              placeholder={t("search") + '...'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9 w-64 rounded-xl"
@@ -96,7 +98,7 @@ export default function EmployeesPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">{employees.length}</p>
-                <p className="text-sm text-muted-foreground">Jami xodimlar</p>
+                <p className="text-sm text-muted-foreground">{tx("Jami xodimlar")}</p>
               </div>
             </div>
           </CardContent>
@@ -111,7 +113,7 @@ export default function EmployeesPage() {
                 <p className="text-2xl font-bold text-foreground">
                   {Math.round(employees.reduce((acc, emp) => acc + emp.kpiMonthly, 0) / employees.length)}%
                 </p>
-                <p className="text-sm text-muted-foreground">{"O'rtacha KPI"}</p>
+                <p className="text-sm text-muted-foreground">{tx("O'rtacha KPI")}</p>
               </div>
             </div>
           </CardContent>
@@ -126,7 +128,7 @@ export default function EmployeesPage() {
                 <p className="text-2xl font-bold text-foreground">
                   {formatCurrency(employees.reduce((acc, emp) => acc + calculateTotalSalary(emp), 0))}
                 </p>
-                <p className="text-sm text-muted-foreground">Jami maosh</p>
+                <p className="text-sm text-muted-foreground">{tx("Jami maosh")}</p>
               </div>
             </div>
           </CardContent>
@@ -136,18 +138,18 @@ export default function EmployeesPage() {
       {/* Employees Table */}
       <Card className="rounded-2xl border">
         <CardHeader>
-          <CardTitle>Xodimlar ro&apos;yxati</CardTitle>
+          <CardTitle>{tx("Xodimlar ro'yxati")}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Xodim</TableHead>
-                  <TableHead>Lavozim</TableHead>
+                  <TableHead>{tx("Xodim")}</TableHead>
+                  <TableHead>{tx("Lavozim")}</TableHead>
                   <TableHead>KPI</TableHead>
-                  <TableHead>Maosh</TableHead>
-                  <TableHead className="text-right">Jami</TableHead>
+                  <TableHead>{tx("Maosh")}</TableHead>
+                  <TableHead className="text-right">{tx("Jami")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -177,7 +179,7 @@ export default function EmployeesPage() {
                     <TableCell>
                       <div className="space-y-1 w-32">
                         <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Oylik</span>
+                          <span className="text-muted-foreground">{tx("Oylik")}</span>
                           <span className="font-medium text-foreground">{employee.kpiMonthly}%</span>
                         </div>
                         <Progress value={employee.kpiMonthly} className="h-2" />

@@ -47,11 +47,22 @@ function guard(client: SupabaseClient) {
   })
 }
 
+// Kalitlar build paytida berilmagan bo'lsa (masalan Netlify'da Environment variables
+// yozilmay deploy qilinsa) build yiqilmasin: vaqtinchalik qiymat ishlatiladi va konsolda
+// aniq xabar chiqadi. Kalitlarni qo'shib qayta deploy qilish kerak bo'ladi.
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://missing-env.supabase.co'
+const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'missing-anon-key'
+let warned = false
+
 export const createClient = () => {
-  const client = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  )
+  if ((!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) && !warned) {
+    warned = true
+    console.error(
+      '[MX SUITE] NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY berilmagan. ' +
+        "Netlify → Site configuration → Environment variables'ga qo'shib, qayta deploy qiling."
+    )
+  }
+  const client = createBrowserClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   guard(client)
   return client
 }

@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { useAccess } from '@/lib/access-store'
 import { moduleForPath } from '@/lib/permissions'
 import { AccessDenied } from '@/components/access/access-denied'
+import { isTabAuthed } from '@/lib/tab-session'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
@@ -47,6 +48,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         // 🔥 session yo‘q bo‘lsa faqat redirect
         if (!data.session) {
           router.replace('/auth/login')
+          return
+        }
+
+        // 🔐 havola yangi tab / brauzerda ochilgan — parolni qayta so'raymiz
+        // (boshqa tablardagi sessiya buzilmaydi)
+        if (!isTabAuthed(data.session.user.id)) {
+          const next = window.location.pathname + window.location.search
+          router.replace('/auth/login?next=' + encodeURIComponent(next))
           return
         }
 

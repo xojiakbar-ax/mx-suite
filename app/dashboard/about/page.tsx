@@ -2,8 +2,10 @@
 
 import { useRef, useEffect } from 'react'
 import { Card } from '@/components/ui/card'
+import { tx, uiLocale, useLang } from '@/lib/i18n'
 
 export default function AboutPage() {
+  useLang()
     const containerRef = useRef<any>(null)
 
     useEffect(() => {
@@ -75,33 +77,28 @@ export default function AboutPage() {
             <div className="max-w-3xl space-y-6">
 
                 <h1 className="text-4xl font-bold text-gray-900 leading-tight">
-                    MX SUITE — ichki boshqaruv tizimi
+                    {tx("MX SUITE — ichki boshqaruv tizimi")}
                 </h1>
 
                 <p className="text-gray-700 text-lg leading-relaxed">
-                    Ushbu platforma ommaviy foydalanish uchun emas.
-                    U faqat MX SUITE  ichki menejerlari va rahbariyati uchun ishlab chiqilgan
-                    yopiq boshqaruv tizimidir.
+                    {tx("Ushbu platforma ommaviy foydalanish uchun emas. U faqat MX SUITE ichki menejerlari va rahbariyati uchun ishlab chiqilgan yopiq boshqaruv tizimidir.")}
                 </p>
 
                 <p className="text-gray-600 text-lg leading-relaxed">
-                    Bu yerda har bir vazifa nazorat ostida, har bir harakat qayd etiladi
-                    va har bir natija aniq o‘lchanadi.
-                    Tizim boshqaruvni tartibga soladi, inson omilini kamaytiradi
-                    va maksimal samaradorlikni ta’minlaydi.
+                    {tx("Bu yerda har bir vazifa nazorat ostida, har bir harakat qayd etiladi va har bir natija aniq o‘lchanadi. Tizim boshqaruvni tartibga soladi, inson omilini kamaytiradi va maksimal samaradorlikni ta’minlaydi.")}
                 </p>
 
                 <div className="flex gap-3 flex-wrap pt-2">
-                    <span className="px-4 py-1 bg-white border rounded-full text-sm">🔒 Yopiq tizim</span>
-                    <span className="px-4 py-1 bg-white border rounded-full text-sm">📊 To‘liq nazorat</span>
-                    <span className="px-4 py-1 bg-white border rounded-full text-sm">⚡ Real vaqt monitoring</span>
+                    <span className="px-4 py-1 bg-white border rounded-full text-sm">{tx("🔒 Yopiq tizim")}</span>
+                    <span className="px-4 py-1 bg-white border rounded-full text-sm">{tx("📊 To‘liq nazorat")}</span>
+                    <span className="px-4 py-1 bg-white border rounded-full text-sm">{tx("⚡ Real vaqt monitoring")}</span>
                 </div>
 
             </div>
 
             {/* 👑 FOUNDERS */}
             <div className="space-y-6">
-                <h2 className="text-2xl font-bold text-gray-900">Asoschilar</h2>
+                <h2 className="text-2xl font-bold text-gray-900">{tx("Asoschilar")}</h2>
 
                 <div className="grid md:grid-cols-2 gap-10">
 

@@ -57,7 +57,8 @@ export default function RootLayout({
         {children}
 
         <Toaster richColors position="top-right" closeButton />
-        <Analytics />
+        {/* Vercel Analytics faqat Vercel'da ishlaydi (Netlify'da 404 xato bermasin) */}
+        {process.env.VERCEL ? <Analytics /> : null}
       </body>
     </html>
   )

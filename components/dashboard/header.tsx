@@ -1,5 +1,6 @@
 'use client'
 
+import { clearTabAuth } from '@/lib/tab-session'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useUserProfile } from '@/hooks/use-user-profile'
@@ -8,43 +9,64 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import {
-  Bell,
-  Sun,
-  Moon,
-  Globe,
-  Menu,
-  LogOut,
-  User,
-} from 'lucide-react'
-import { useState, useEffect } from 'react'
+import { Sun, Moon, Globe, Menu, LogOut, User, Settings, Check } from 'lucide-react'
+import { useEffect } from 'react'
 import Link from 'next/link'
 import { useAccess, useAccessStore } from '@/lib/access-store'
 import { BranchSwitcher } from '@/components/access/branch-switcher'
+import { NotificationBell } from '@/components/dashboard/notification-bell'
+import { useStore } from '@/lib/store'
+import { LANGUAGES, useRoleLabel, useT } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 
 interface HeaderProps {
   onMenuClick: () => void
 }
 
-export function Header({ onMenuClick }: HeaderProps) {
-  const router = useRouter()
-  const supabase = createClient()
-  const { profile, loading } = useUserProfile()
-  const [darkMode, setDarkMode] = useState(false)
-  const [language, setLanguage] = useState('uz')
-  const { roleLabel } = useAccess()
+/** Til va mavzuni sahifaga qo'llash (html lang, "Qurilma bo'yicha" mavzu) */
+function usePreferencesSync() {
+  const language = useStore(s => s.language)
+  const themeMode = useStore(s => s.themeMode)
+  const darkMode = useStore(s => s.darkMode)
 
   useEffect(() => {
-    const isDark = document.documentElement.classList.contains('dark')
-    setDarkMode(isDark)
-  }, [])
+    document.documentElement.lang = language || 'uz'
+  }, [language])
+
+  useEffect(() => {
+    if (themeMode === 'system') {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)')
+      const apply = () => useStore.getState().setThemeMode('system')
+      apply()
+      mq.addEventListener?.('change', apply)
+      return () => mq.removeEventListener?.('change', apply)
+    }
+    document.documentElement.classList.toggle('dark', !!darkMode)
+  }, [themeMode, darkMode])
+}
+
+export function Header({ onMenuClick }: HeaderProps) {
+  usePreferencesSync()
+  const router = useRouter()
+  const supabase = createClient()
+  const { profile: fallbackProfile, loading } = useUserProfile()
+  const { profile: accessProfile } = useAccess()
+  const roleName = useRoleLabel()
+  const { t } = useT()
+
+  const language = useStore(s => s.language)
+  const setLanguage = useStore(s => s.setLanguage)
+  const darkMode = useStore(s => s.darkMode)
+  const setThemeMode = useStore(s => s.setThemeMode)
 
   const handleLogout = async () => {
     try {
       await supabase.auth.signOut()
+      clearTabAuth()
       useAccessStore.getState().reset()
       router.push('/auth/login')
     } catch (err) {
@@ -52,18 +74,7 @@ export function Header({ onMenuClick }: HeaderProps) {
     }
   }
 
-  const toggleDarkMode = () => {
-    if (darkMode) {
-      document.documentElement.classList.remove('dark')
-    } else {
-      document.documentElement.classList.add('dark')
-    }
-    setDarkMode(!darkMode)
-  }
-
-  const getRoleName = (role?: string) => roleLabel(role)
-
-  if (loading) {
+  if (loading && !accessProfile) {
     return (
       <header className="h-16 bg-card border-b border-border flex items-center justify-between px-4 lg:px-6">
         <div className="flex items-center gap-4">
@@ -75,102 +86,105 @@ export function Header({ onMenuClick }: HeaderProps) {
     )
   }
 
-  const userName = profile?.name || 'User'
-  const userRole = profile?.role || 'administrator'
+  // profil sahifasida o'zgarsa darhol yangilanishi uchun access-store birinchi
+  const userName = accessProfile?.name || fallbackProfile?.name || 'User'
+  const userRole = accessProfile?.role || fallbackProfile?.role || 'administrator'
+  const email = accessProfile?.email || fallbackProfile?.email
+  const avatar = accessProfile?.avatar_url || fallbackProfile?.avatar_url
+  const current = LANGUAGES.find(l => l.code === language) || LANGUAGES[0]
 
   return (
     <header className="h-16 bg-card border-b border-border flex items-center justify-between px-4 lg:px-6">
       {/* Left side */}
-      <div className="flex items-center gap-4">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onMenuClick}
-          className="lg:hidden rounded-xl"
-        >
+      <div className="flex items-center gap-4 min-w-0">
+        <Button variant="ghost" size="icon" onClick={onMenuClick} className="lg:hidden rounded-xl">
           <Menu className="w-5 h-5" />
         </Button>
-        <div className="hidden sm:block">
-          <h1 className="text-lg font-semibold text-foreground">Xush kelibsiz, {userName}!</h1>
-          <p className="text-sm text-muted-foreground">{getRoleName(userRole)}</p>
+        <div className="hidden sm:block min-w-0">
+          <h1 className="text-lg font-semibold text-foreground truncate">{t('header.welcome', { name: userName })}</h1>
+          <p className="text-sm text-muted-foreground">{roleName(userRole)}</p>
         </div>
       </div>
 
       {/* Right side */}
-      <div className="flex items-center gap-2">
-        {/* Filial tanlash (Director / CTO) */}
+      <div className="flex items-center gap-1 sm:gap-2">
         <BranchSwitcher />
 
-        {/* Language toggle */}
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => setLanguage(language === 'uz' ? 'en' : 'uz')}
-          className="rounded-xl hidden sm:inline-flex"
-        >
-          <Globe className="w-5 h-5" />
-        </Button>
+        {/* Til */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="rounded-xl gap-1.5 px-2.5" aria-label={t('header.language')}>
+              <Globe className="w-5 h-5" />
+              <span className="text-xs font-semibold">{current.short}</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44 rounded-2xl p-1.5">
+            <DropdownMenuLabel className="text-xs text-muted-foreground">{t('header.language')}</DropdownMenuLabel>
+            {LANGUAGES.map(l => (
+              <DropdownMenuItem
+                key={l.code}
+                onClick={() => setLanguage(l.code)}
+                className={cn('rounded-xl cursor-pointer gap-2', l.code === language && 'font-semibold')}
+              >
+                <span>{l.flag}</span>
+                <span className="flex-1">{l.label}</span>
+                {l.code === language && <Check className="w-4 h-4 text-primary" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-        {/* Theme toggle */}
+        {/* Mavzu */}
         <Button
           variant="ghost"
           size="icon"
-          onClick={toggleDarkMode}
+          onClick={() => setThemeMode(darkMode ? 'light' : 'dark')}
           className="rounded-xl"
+          title={darkMode ? t('header.theme_light') : t('header.theme_dark')}
         >
           {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
         </Button>
 
-        {/* Notifications */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="rounded-xl">
-              <Bell className="w-5 h-5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-80 rounded-2xl p-2">
-            <div className="flex items-center justify-between px-3 py-2">
-              <span className="font-semibold">Bildirishnomalar</span>
-            </div>
-            <DropdownMenuSeparator />
-            <div className="max-h-80 overflow-y-auto">
-              <div className="px-3 py-6 text-center text-muted-foreground text-sm">
-                Bildirishnomalar yo&apos;q
-              </div>
-            </div>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {/* Bildirishnomalar */}
+        <NotificationBell userId={accessProfile?.id || fallbackProfile?.id} />
 
-        {/* User menu */}
+        {/* Foydalanuvchi */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="rounded-xl gap-2 px-3">
-              <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
-                <span className="text-sm font-semibold text-primary-foreground">
-                  {userName.charAt(0)}
-                </span>
-              </div>
-              <span className="hidden sm:inline text-sm font-medium">{userName}</span>
+            <Button variant="ghost" className="rounded-xl gap-2 px-2 sm:px-3">
+              {avatar ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={avatar} alt="" className="w-8 h-8 rounded-full object-cover" />
+              ) : (
+                <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
+                  <span className="text-sm font-semibold text-primary-foreground">{userName.charAt(0).toUpperCase()}</span>
+                </div>
+              )}
+              <span className="hidden sm:inline text-sm font-medium max-w-32 truncate">{userName}</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56 rounded-2xl p-2">
             <div className="px-3 py-2">
-              <p className="font-medium">{userName}</p>
-              <p className="text-sm text-muted-foreground">{profile?.email}</p>
+              <p className="font-medium truncate">{userName}</p>
+              <p className="text-sm text-muted-foreground truncate">{email}</p>
             </div>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild className="rounded-xl cursor-pointer">
               <Link href="/dashboard/profile">
                 <User className="w-4 h-4 mr-2" />
-                Profil
+                {t('header.profile')}
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={handleLogout}
-              className="rounded-xl cursor-pointer text-destructive focus:text-destructive"
-            >
+            <DropdownMenuItem asChild className="rounded-xl cursor-pointer">
+              <Link href="/dashboard/settings">
+                <Settings className="w-4 h-4 mr-2" />
+                {t('header.settings')}
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleLogout} className="rounded-xl cursor-pointer text-destructive focus:text-destructive">
               <LogOut className="w-4 h-4 mr-2" />
-              Chiqish
+              {t('header.logout')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

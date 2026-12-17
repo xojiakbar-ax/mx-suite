@@ -125,7 +125,7 @@ export const ID_RE = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 // sahifa xato bermasligi uchun (yo'q ustunlar so'rovga qo'shilmaydi)
 // ---------------------------------------------------------------------
 const CHECKIN_BASE = ['id', 'user_id', 'check_in_date', 'check_in_time', 'check_out_time', 'is_late', 'penalty']
-const CHECKIN_OPTIONAL = ['user_name', 'branch_id', 'late_minutes', 'caption']
+const CHECKIN_OPTIONAL = ['user_name', 'branch_id', 'late_minutes', 'caption', 'scheduled_start', 'scheduled_end']
 let checkInColsCache: { cols: string[]; at: number } | null = null
 
 export async function getCheckInColumns(admin: SupabaseClient): Promise<string[]> {

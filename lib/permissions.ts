@@ -20,6 +20,11 @@ export interface ModuleDef {
   superOnly?: boolean
   /** menyuda ko'rsatilmaydi (sahifa ochiq qoladi) */
   hideInNav?: boolean
+  /**
+   * har bir xodimga har doim beriladigan ruxsatlar (o'z maoshini ko'rish,
+   * avans so'rash, muammo yuborish). Boshqarish (tasdiqlash) — faqat Director/CTO.
+   */
+  everyone?: PermissionAction[]
 }
 
 export const MODULES: ModuleDef[] = [
@@ -30,9 +35,9 @@ export const MODULES: ModuleDef[] = [
   { key: 'books', label: "O'quv anjomlari", href: '/dashboard/books', description: 'Kitob, daftar va boshqa sotuvlar' },
   { key: 'tasks', label: 'Vazifalar', href: '/dashboard/tasks', description: 'Vazifalar boshqaruvi' },
   { key: 'attendance', label: 'Attendance', href: '/dashboard/attendance', description: 'Kim keldi, kim kech qoldi' },
-  { key: 'salary', label: 'Maosh', href: '/dashboard/salary', description: 'Maosh va jarimalar' },
-  { key: 'budget', label: 'Byudjet', href: '/dashboard/budget', description: "Byudjet so'rovlari" },
-  { key: 'support', label: "Qo'llab-quvvatlash", href: '/dashboard/support', description: 'Muammo yuborish' },
+  { key: 'salary', label: 'Maosh', href: '/dashboard/salary', description: "Har kim o'z maoshini ko'radi", everyone: ['view'] },
+  { key: 'budget', label: 'Byudjet', href: '/dashboard/budget', description: "Avans so'rash (oyiga 600 000 so'mgacha)", everyone: ['view', 'manage'] },
+  { key: 'support', label: "Qo'llab-quvvatlash", href: '/dashboard/support', description: 'Muammo yuborish', everyone: ['view', 'manage'] },
   { key: 'kpi', label: 'KPI', href: '/dashboard/kpi', description: "KPI ko'rsatkichlari", hideInNav: true },
   { key: 'about', label: 'Platforma haqida', href: '/dashboard/about', description: "Ma'lumot" },
   { key: 'branches', label: 'Filiallar', href: '/dashboard/branches', description: 'Filiallarni boshqarish', superOnly: true },
@@ -69,6 +74,7 @@ export function resolvePermissions(
     // manage bor bo'lsa view ham bo'lishi shart
     if (action === 'manage') set.add(permKey(mod, 'view'))
   }
+  for (const m of MODULES) for (const a of m.everyone || []) set.add(permKey(m.key, a))
   return Array.from(set)
 }
 
@@ -113,10 +119,19 @@ export const DEFAULT_ROLE_LABELS: Record<string, string> = {
   teacher: "O'qituvchi",
 }
 
-/** Yangi rol kalitini nomidan yasash: "Qabul bo'limi" -> "qabul_bolimi" */
+const CYR: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm',
+  н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh',
+  ъ: '', ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: 'o', қ: 'q', ғ: 'g', ҳ: 'h',
+}
+
+/** Yangi rol kalitini nomidan yasash: "Qabul bo'limi" -> "qabul_bolimi", "Кассир" -> "kassir" */
 export function slugifyRoleKey(name: string) {
   return name
     .toLowerCase()
+    .replace(/[а-яёўқғҳ]/g, ch => CYR[ch] ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[ʻʼ'`‘’]/g, '')
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '')

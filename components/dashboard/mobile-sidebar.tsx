@@ -7,6 +7,7 @@ import { buildNav, isNavActive } from '@/components/access/nav-items'
 import { cn } from '@/lib/utils'
 import { X, GraduationCap as Logo } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useT } from '@/lib/i18n'
 
 interface MobileSidebarProps {
   open: boolean
@@ -16,6 +17,7 @@ interface MobileSidebarProps {
 export function MobileSidebar({ open, onClose }: MobileSidebarProps) {
   const pathname = usePathname()
   const { can, loaded, profile } = useAccess()
+  const { t } = useT()
 
   if (!open) return null
 
@@ -61,7 +63,7 @@ export function MobileSidebar({ open, onClose }: MobileSidebarProps) {
                 )}
               >
                 <item.icon className="w-5 h-5 flex-shrink-0" />
-                <span className="text-sm font-medium">{item.label}</span>
+                <span className="text-sm font-medium">{t(`nav.${item.key}`)}</span>
               </Link>
             )
           })}
